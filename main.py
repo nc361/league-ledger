@@ -195,6 +195,165 @@ async def save_player_override(league: str, player_id: str, payload: OverridePay
     conn.close()
     return {"ok": True}
 
+
+# ==========================================
+# STAGE 5: FAVORITES & SETTINGS BACKEND
+# ==========================================
+from typing import Dict, Literal
+
+DEFAULT_SETTINGS = {
+    "outer_bg": "#121417",
+    "box_bg": "#1e2229",
+    "text_color": "#f3f4f6",
+    "units": "imperial",               # "imperial" or "metric"
+    "timezone": "America/Chicago",
+    "favorites_enabled": "1",          # "1" or "0"
+    "favorites_mode": "combined",      # "combined" (max 100) or "per_league" (max 25 each)
+}
+
+def init_stage5_tables():
+    conn = get_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS app_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+    """)
+    for k, v in DEFAULT_SETTINGS.items():
+        conn.execute(
+            "INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)",
+            (k, v),
+        )
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS favorites (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sport TEXT NOT NULL CHECK (sport IN ('nba', 'nfl', 'wnba')),
+            entity_type TEXT NOT NULL CHECK (entity_type IN ('player', 'team')),
+            entity_id TEXT NOT NULL,
+            display_name TEXT NOT NULL,
+            subtitle TEXT DEFAULT '',
+            sort_order INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(sport, entity_type, entity_id)
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+init_stage5_tables()
+
+class SettingsUpdate(BaseModel):
+    settings: Dict[str, str]
+
+class FavoriteToggle(BaseModel):
+    sport: Literal["nba", "nfl", "wnba"]
+    entity_type: Literal["player", "team"]
+    entity_id: str
+    display_name: str
+    subtitle: str = ""
+
+@app.get("/api/settings")
+async def read_settings():
+    conn = get_db()
+    rows = conn.execute("SELECT key, value FROM app_settings").fetchall()
+    conn.close()
+    return {row["key"]: row["value"] for row in rows}
+
+@app.post("/api/settings")
+async def update_settings(payload: SettingsUpdate):
+    conn = get_db()
+    if payload.settings.get("favorites_mode") == "per_league":
+        over_cap = conn.execute("""
+            SELECT sport, COUNT(*) as cnt
+            FROM favorites
+            GROUP BY sport
+            HAVING cnt > 25
+        """).fetchall()
+        if over_cap:
+            conn.close()
+            details = ", ".join(f"{r['sport'].upper()} ({r['cnt']}/25)" for r in over_cap)
+            raise HTTPException(
+                status_code=400,
+                detail=f"Trim favorites before switching to per-league mode: {details}"
+            )
+    for key, value in payload.settings.items():
+        conn.execute(
+            """
+            INSERT INTO app_settings (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value
+            """,
+            (key, str(value)),
+        )
+    conn.commit()
+    rows = conn.execute("SELECT key, value FROM app_settings").fetchall()
+    conn.close()
+    return {row["key"]: row["value"] for row in rows}
+
+@app.get("/api/favorites")
+async def list_favorites():
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT id, sport, entity_type, entity_id, display_name, subtitle, created_at
+        FROM favorites
+        ORDER BY sort_order ASC, created_at DESC
+    """).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+@app.post("/api/favorites/toggle")
+async def toggle_favorite(item: FavoriteToggle):
+    sport_key = item.sport.lower()
+    conn = get_db()
+    existing = conn.execute(
+        """
+        SELECT id FROM favorites
+        WHERE sport = ? AND entity_type = ? AND entity_id = ?
+        """,
+        (sport_key, item.entity_type, item.entity_id),
+    ).fetchone()
+
+    if existing:
+        conn.execute("DELETE FROM favorites WHERE id = ?", (existing["id"],))
+        conn.commit()
+        conn.close()
+        return {"status": "removed", "entity_id": item.entity_id}
+
+    mode_row = conn.execute(
+        "SELECT value FROM app_settings WHERE key = 'favorites_mode'"
+    ).fetchone()
+    mode = mode_row["value"] if mode_row else "combined"
+
+    if mode == "per_league":
+        count = conn.execute(
+            "SELECT COUNT(*) as cnt FROM favorites WHERE sport = ?",
+            (sport_key,),
+        ).fetchone()["cnt"]
+        if count >= 25:
+            conn.close()
+            raise HTTPException(
+                status_code=400,
+                detail=f"{sport_key.upper()} favorites limit reached (25/25)."
+            )
+    else:
+        count = conn.execute("SELECT COUNT(*) as cnt FROM favorites").fetchone()["cnt"]
+        if count >= 100:
+            conn.close()
+            raise HTTPException(
+                status_code=400,
+                detail="Combined favorites limit reached (100/100)."
+            )
+
+    conn.execute(
+        """
+        INSERT INTO favorites (sport, entity_type, entity_id, display_name, subtitle)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (sport_key, item.entity_type, item.entity_id, item.display_name, item.subtitle),
+    )
+    conn.commit()
+    conn.close()
+    return {"status": "added", "entity_id": item.entity_id}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="127.0.0.1", port=4180, reload=True)

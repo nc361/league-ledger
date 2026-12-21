@@ -1,8 +1,338 @@
 let cachedPlayers = [];
 let cachedTeams = [];
 let cachedGames = [];
+let appSettings = {
+    outer_bg: "#1e2229",
+    box_bg: "#2b303b",
+    text_color: "#f4f6f8",
+    units: "imperial",
+    timezone: "America/Chicago",
+    favorites_enabled: "1",
+    favorites_mode: "combined"
+};
+let favoriteKeys = new Set();
 
-document.addEventListener("DOMContentLoaded", () => {
+function favKey(sport, entityType, entityId) {
+    return `${sport.toLowerCase()}:${entityType}:${entityId}`;
+}
+
+function applyThemeFromSettings(s) {
+    if (!s) return;
+    document.documentElement.style.setProperty("--outer-bg", s.outer_bg || "#1e2229");
+    document.documentElement.style.setProperty("--box-bg", s.box_bg || "#2b303b");
+    document.documentElement.style.setProperty("--text-color", s.text_color || "#f4f6f8");
+    const favBtn = document.getElementById("favorites-btn");
+    if (favBtn) {
+        if (s.favorites_enabled === "1") favBtn.classList.remove("hidden");
+        else favBtn.classList.add("hidden");
+    }
+}
+
+function hexToRgb(hex) {
+    const clean = (hex || "#000000").replace("#", "");
+    const num = parseInt(clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean, 16);
+    return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function luminance([r, g, b]) {
+    const a = [r, g, b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+}
+
+function contrastRatio(hex1, hex2) {
+    const l1 = luminance(hexToRgb(hex1));
+    const l2 = luminance(hexToRgb(hex2));
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function formatHeight(raw) {
+    if (!raw || raw === "-") return "-";
+    if (appSettings.units !== "metric") return raw;
+    const m = String(raw).match(/(\d+)\s*['-]\s*(\d+)/);
+    if (!m) return raw;
+    const cm = Math.round((parseInt(m[1], 10) * 12 + parseInt(m[2], 10)) * 2.54);
+    return `${cm} cm`;
+}
+
+function formatWeight(raw) {
+    if (!raw || raw === "-") return "-";
+    if (appSettings.units !== "metric") return raw;
+    const m = String(raw).match(/(\d+)/);
+    if (!m) return raw;
+    const kg = Math.round(parseInt(m[1], 10) * 0.453592);
+    return `${kg} kg`;
+}
+
+function formatWeather(raw) {
+    if (!raw || raw === "N/A" || appSettings.units !== "metric") return raw || "N/A";
+    return String(raw)
+        .replace(/(-?\d+)\s*°?F/gi, (_, f) => `${Math.round((parseInt(f, 10) - 32) * 5 / 9)}°C`)
+        .replace(/(\d+)\s*mph/gi, (_, mph) => `${Math.round(parseInt(mph, 10) * 1.60934)} km/h`);
+}
+
+async function syncSettingsAndFavorites() {
+    try {
+        const [sRes, fRes] = await Promise.all([fetch("/api/settings"), fetch("/api/favorites")]);
+        if (sRes.ok) {
+            appSettings = { ...appSettings, ...(await sRes.json()) };
+            applyThemeFromSettings(appSettings);
+        }
+        if (fRes.ok) {
+            const favs = await fRes.json();
+            favoriteKeys = new Set(favs.map(f => favKey(f.sport, f.entity_type, f.entity_id)));
+        }
+    } catch (err) {
+        console.error("Failed loading settings/favorites", err);
+    }
+}
+
+async function handleFavoriteToggle(btn) {
+    const payload = {
+        sport: btn.dataset.sport,
+        entity_type: btn.dataset.entityType,
+        entity_id: btn.dataset.entityId,
+        display_name: btn.dataset.displayName,
+        subtitle: btn.dataset.subtitle || ""
+    };
+    const res = await fetch("/api/favorites/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        alert(data.detail || "Could not update favorite.");
+        return;
+    }
+    const key = favKey(payload.sport, payload.entity_type, payload.entity_id);
+    if (data.status === "added") {
+        favoriteKeys.add(key);
+        btn.classList.add("is-fav");
+        btn.textContent = "★";
+    } else {
+        favoriteKeys.delete(key);
+        btn.classList.remove("is-fav");
+        btn.textContent = "☆";
+    }
+}
+
+function openSettingsModal() {
+    let backdrop = document.getElementById("settings-backdrop");
+    if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "settings-backdrop";
+        backdrop.className = "modal-backdrop hidden";
+        backdrop.innerHTML = `
+            <div class="settings-modal" role="dialog" aria-modal="true" aria-label="League Ledger Settings">
+                <div class="settings-row">
+                    <h2 style="font-size:1.35rem;">Settings & Accessibility</h2>
+                    <button type="button" id="close-settings-btn" class="neutral-btn mini-btn">Close</button>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Color Scheme & Live Contrast Check</strong>
+                    <div class="preset-grid">
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#1e2229" data-box="#2b303b" data-text="#f4f6f8">Default Slate</button>
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#090b0e" data-box="#151921" data-text="#f8fafc">Midnight OLED</button>
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#e5e7eb" data-box="#ffffff" data-text="#111827">Crisp Light</button>
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#dfd7c8" data-box="#f5f0e6" data-text="#1c1917">Hardwood</button>
+                    </div>
+                    <div class="settings-row">
+                        <label>Outer BG <input type="color" id="set-outer-bg"></label>
+                        <label>Box BG <input type="color" id="set-box-bg"></label>
+                        <label>Text <input type="color" id="set-text-color"></label>
+                        <span id="contrast-status" class="contrast-pill">Contrast</span>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Measurement Units</strong>
+                    <div class="settings-row">
+                        <span>Height, Weight & NFL Weather</span>
+                        <select id="set-units" class="ledger-select">
+                            <option value="imperial">US Imperial (ft/in, lbs, °F, mph)</option>
+                            <option value="metric">Metric (cm, kg, °C, km/h)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Favorites Box Rules</strong>
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                        <input type="checkbox" id="set-fav-enabled">
+                        <span>Show Favorites button on main launcher</span>
+                    </label>
+                    <div class="settings-row">
+                        <span>List Organization</span>
+                        <select id="set-fav-mode" class="ledger-select">
+                            <option value="combined">Single Combined List (max 100)</option>
+                            <option value="per_league">Separate Per-League Lists (max 25 each)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-row" style="justify-content:flex-end;">
+                    <span id="settings-msg" style="font-size:0.85rem; opacity:0.85;"></span>
+                    <button type="button" id="save-settings-btn" class="neutral-btn mini-btn">Save Settings</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(backdrop);
+
+        const updateContrastPreview = () => {
+            const o = document.getElementById("set-outer-bg").value;
+            const b = document.getElementById("set-box-bg").value;
+            const t = document.getElementById("set-text-color").value;
+            applyThemeFromSettings({ ...appSettings, outer_bg: o, box_bg: b, text_color: t });
+            const ratio = contrastRatio(b, t);
+            const pill = document.getElementById("contrast-status");
+            const pass = ratio >= 4.5;
+            pill.className = `contrast-pill ${pass ? "contrast-pass" : "contrast-warn"}`;
+            pill.textContent = `${ratio.toFixed(1)}:1 ${pass ? "• WCAG Pass" : "• Low Contrast"}`;
+        };
+
+        ["set-outer-bg", "set-box-bg", "set-text-color"].forEach(id => {
+            document.getElementById(id).addEventListener("input", updateContrastPreview);
+        });
+
+        backdrop.querySelectorAll(".theme-preset").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.getElementById("set-outer-bg").value = btn.dataset.outer;
+                document.getElementById("set-box-bg").value = btn.dataset.box;
+                document.getElementById("set-text-color").value = btn.dataset.text;
+                updateContrastPreview();
+            });
+        });
+
+        document.getElementById("close-settings-btn").addEventListener("click", () => {
+            applyThemeFromSettings(appSettings);
+            backdrop.classList.add("hidden");
+        });
+
+        document.getElementById("save-settings-btn").addEventListener("click", async () => {
+            const msgEl = document.getElementById("settings-msg");
+            const nextSettings = {
+                outer_bg: document.getElementById("set-outer-bg").value,
+                box_bg: document.getElementById("set-box-bg").value,
+                text_color: document.getElementById("set-text-color").value,
+                units: document.getElementById("set-units").value,
+                favorites_enabled: document.getElementById("set-fav-enabled").checked ? "1" : "0",
+                favorites_mode: document.getElementById("set-fav-mode").value
+            };
+            const res = await fetch("/api/settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ settings: nextSettings })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                msgEl.textContent = data.detail || "Error saving settings";
+                return;
+            }
+            appSettings = { ...appSettings, ...data };
+            applyThemeFromSettings(appSettings);
+            msgEl.textContent = "Saved!";
+            setTimeout(() => {
+                msgEl.textContent = "";
+                backdrop.classList.add("hidden");
+                const hub = document.getElementById("hub-content");
+                if (hub) {
+                    const activeTab = document.querySelector(".tab-btn.active")?.dataset.tab || "scores";
+                    loadTab(hub.dataset.league, activeTab);
+                }
+            }, 450);
+        });
+    }
+
+    document.getElementById("set-outer-bg").value = appSettings.outer_bg || "#1e2229";
+    document.getElementById("set-box-bg").value = appSettings.box_bg || "#2b303b";
+    document.getElementById("set-text-color").value = appSettings.text_color || "#f4f6f8";
+    document.getElementById("set-units").value = appSettings.units || "imperial";
+    document.getElementById("set-fav-enabled").checked = appSettings.favorites_enabled === "1";
+    document.getElementById("set-fav-mode").value = appSettings.favorites_mode || "combined";
+    document.getElementById("set-box-bg").dispatchEvent(new Event("input"));
+    backdrop.classList.remove("hidden");
+}
+
+async function renderFavoritesHub(hub) {
+    const subNav = document.querySelector(".sub-nav");
+    if (subNav) subNav.classList.add("hidden");
+
+    const res = await fetch("/api/favorites");
+    const favs = res.ok ? await res.json() : [];
+    const mode = appSettings.favorites_mode || "combined";
+
+    const renderRow = (f) => {
+        const dest = f.entity_type === "team"
+            ? `/sport/${f.sport}?tab=players&team=${encodeURIComponent(f.entity_id)}`
+            : `/sport/${f.sport}?tab=players&q=${encodeURIComponent(f.display_name)}`;
+        return `
+            <div class="fav-item-row" data-fav-id="${f.id}">
+                <div class="fav-link-area" onclick="window.location.href='${dest}'">
+                    <div style="display:flex; align-items:center; gap:0.45rem;">
+                        <span class="pos-pill">${f.sport.toUpperCase()}</span>
+                        <strong>${f.display_name}</strong>
+                    </div>
+                    <span style="font-size:0.8rem; opacity:0.8;">${f.subtitle || f.entity_type}</span>
+                </div>
+                <button type="button" class="star-btn is-fav remove-fav-btn"
+                    data-sport="${f.sport}"
+                    data-entity-type="${f.entity_type}"
+                    data-entity-id="${f.entity_id}"
+                    data-display-name="${f.display_name}"
+                    title="Remove favorite">★</button>
+            </div>
+        `;
+    };
+
+    if (!favs.length) {
+        hub.innerHTML = `<div class="data-box"><p>No favorites saved yet. Click the ☆ star on any player or team card inside NBA, NFL, or WNBA to pin them here.</p></div>`;
+        return;
+    }
+
+    if (mode === "per_league") {
+        const leagues = ["nba", "nfl", "wnba"];
+        const boxes = leagues.map(lg => {
+            const list = favs.filter(f => f.sport === lg);
+            return `
+                <div class="data-box">
+                    <div class="data-box-header">
+                        <strong>${lg.toUpperCase()} Favorites</strong>
+                        <span>${list.length} / 25</span>
+                    </div>
+                    ${list.length ? list.map(renderRow).join("") : `<p style="opacity:0.75; font-size:0.9rem;">No ${lg.toUpperCase()} favorites yet.</p>`}
+                </div>
+            `;
+        }).join("");
+        hub.innerHTML = `<div class="box-grid">${boxes}</div>`;
+    } else {
+        hub.innerHTML = `
+            <div class="data-box">
+                <div class="data-box-header">
+                    <strong>All Favorites (Combined)</strong>
+                    <span>${favs.length} / 100</span>
+                </div>
+                <div class="box-grid">${favs.map(renderRow).join("")}</div>
+            </div>
+        `;
+    }
+
+    hub.querySelectorAll(".remove-fav-btn").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            await handleFavoriteToggle(btn);
+            renderFavoritesHub(hub);
+        });
+    });
+}
+
+
+document.addEventListener("DOMContentLoaded", async () => {
+    await syncSettingsAndFavorites();
+
     document.querySelectorAll(".sport-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             window.location.href = `/sport/${btn.dataset.sport}`;
@@ -12,7 +342,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const hub = document.getElementById("hub-content");
     if (hub) {
         const league = hub.dataset.league;
-        loadTab(league, "scores");
+        if (league === "favorites") {
+            await renderFavoritesHub(hub);
+        } else {
+            const params = new URLSearchParams(window.location.search);
+            const initTab = params.get("tab") || "scores";
+            const initTeam = params.get("team") || "";
+            const initQuery = params.get("q") || "";
+            document.querySelectorAll(".tab-btn").forEach((t) => {
+                t.classList.toggle("active", t.dataset.tab === initTab);
+            });
+            loadTab(league, initTab, initTeam, initQuery);
+        }
 
         document.querySelectorAll(".tab-btn").forEach((tab) => {
             tab.addEventListener("click", () => {
@@ -23,9 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    document.getElementById("settings-btn")?.addEventListener("click", () => {
-        console.log("Settings clicked");
-    });
+    document.getElementById("settings-btn")?.addEventListener("click", openSettingsModal);
 });
 
 function renderPlayoffBadge(badgeText) {
@@ -116,7 +455,7 @@ function renderScores(hub, league, games) {
         const weatherLine = league === "nfl"
             ? `<div style="display:flex; justify-content:space-between; font-size:0.8rem; opacity:0.85;">
                    <span>${g.venue || ""}</span>
-                   <span>Weather: <strong>${g.meta?.weather || "N/A"}</strong></span>
+                   <span>Weather: <strong>${formatWeather(g.meta?.weather)}</strong></span>
                </div>`
             : "";
 
@@ -238,6 +577,7 @@ function renderTeams(hub, league, teams) {
                     <div class="badge-row">
                         ${pBadge}
                         ${t.injured_count > 0 ? `<span class="injury-badge" title="${t.injured_count} injured player(s)">!</span>` : ""}
+                    <button type="button" class="star-btn team-star-btn ${favoriteKeys.has(favKey(league, 'team', t.team_code)) ? 'is-fav' : ''}" data-sport="${league}" data-entity-type="team" data-entity-id="${t.team_code}" data-display-name="${t.city} ${t.name}" data-subtitle="${league.toUpperCase()} Team • ${rec}">${favoriteKeys.has(favKey(league, 'team', t.team_code)) ? '★' : '☆'}</button>
                     </div>
                 </div>
                 <div class="team-row">
@@ -255,6 +595,8 @@ function renderTeams(hub, league, teams) {
     }).join("");
 
     hub.innerHTML = `<div class="box-grid">${cards}</div>`;
+
+    hub.querySelectorAll(".team-star-btn").forEach((btn) => { btn.addEventListener("click", (e) => { e.stopPropagation(); handleFavoriteToggle(btn); }); });
 
     hub.querySelectorAll("[data-team-code]").forEach((card) => {
         card.addEventListener("click", () => {
@@ -454,6 +796,7 @@ function renderPlayerCards(container, league, players) {
                         ${p.has_note ? `<span class="note-pill">NOTE</span>` : ""}
                         ${injured ? `<span class="injury-badge" title="${p.injury_status}: ${p.injury_detail}">!</span>` : ""}
                         <span class="pos-pill">${pos}</span>
+                    <button type="button" class="star-btn player-star-btn ${favoriteKeys.has(favKey(league, 'player', p.player_ext_id)) ? 'is-fav' : ''}" data-sport="${league}" data-entity-type="player" data-entity-id="${p.player_ext_id}" data-display-name="${p.full_name}" data-subtitle="${pos} • ${p.team_code}">${favoriteKeys.has(favKey(league, 'player', p.player_ext_id)) ? '★' : '☆'}</button>
                     </div>
                 </div>
                 <div class="team-row">
@@ -462,7 +805,7 @@ function renderPlayerCards(container, league, players) {
                 </div>
                 <div class="player-detail-box hidden" id="detail-${p.player_ext_id}">
                     <div>
-                        <strong>Bio:</strong> ${p.bio?.display_height || "-"} &bull; ${p.bio?.display_weight || "-"} &bull; Age ${p.bio?.age || "-"} &bull; ${isRookie ? "Rookie" : `Exp ${expYears} yr`}
+                        <strong>Bio:</strong> ${formatHeight(p.bio?.display_height)} &bull; ${formatWeight(p.bio?.display_weight)} &bull; Age ${p.bio?.age || "-"} &bull; ${isRookie ? "Rookie" : `Exp ${expYears} yr`}
                     </div>
                     ${wnbaWorkloadBlock}
                     ${nflBlock}
@@ -487,6 +830,8 @@ function renderPlayerCards(container, league, players) {
             </div>
         `;
     }).join("");
+
+    container.querySelectorAll(".player-star-btn").forEach((btn) => { btn.addEventListener("click", (e) => { e.stopPropagation(); handleFavoriteToggle(btn); }); });
 
     container.querySelectorAll(".player-card").forEach((card) => {
         card.addEventListener("click", (e) => {
