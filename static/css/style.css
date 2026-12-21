@@ -178,3 +178,183 @@ body {
     flex: 1;
     min-height: 300px;
 }
+
+/* Contained Box Grid & Cards */
+.box-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1rem;
+}
+
+.data-box {
+    background-color: var(--outer-bg);
+    border: 2px solid #0d0f12;
+    border-radius: 10px;
+    padding: 0.95rem 1.05rem;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    position: relative;
+}
+
+.data-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: 0.45rem;
+    font-size: 0.85rem;
+    opacity: 0.9;
+}
+
+.team-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.team-ident {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.team-logo-sm {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+.score-num {
+    font-size: 1.3rem;
+    font-weight: 800;
+}
+
+/* Standings Tables */
+.standings-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.25rem;
+}
+
+.standings-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.standings-table th,
+.standings-table td {
+    padding: 0.5rem 0.45rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.standings-table th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    opacity: 0.75;
+}
+
+/* Filter Toolbar */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    align-items: center;
+}
+
+.ledger-input,
+.ledger-select,
+.ledger-textarea {
+    background-color: var(--outer-bg);
+    color: var(--text-color);
+    border: 2px solid #0d0f12;
+    border-radius: 8px;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.95rem;
+    font-family: inherit;
+}
+
+.ledger-input {
+    flex: 1;
+    min-width: 200px;
+}
+
+/* Badges: Corner Position Pill, Red ! Injury Badge, Note Pill */
+.badge-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.pos-pill {
+    background-color: var(--box-bg);
+    border: 1.5px solid #0d0f12;
+    border-radius: 6px;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+}
+
+.injury-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #dc2626;
+    color: #ffffff;
+    font-weight: 900;
+    font-size: 0.85rem;
+    border: 1.5px solid #0d0f12;
+    cursor: help;
+}
+
+.note-pill {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.player-card {
+    cursor: pointer;
+    transition: transform 0.08s ease;
+}
+
+.player-card:hover {
+    transform: translateY(-1px);
+}
+
+.player-detail-box {
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 1px dashed rgba(255, 255, 255, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+}
+
+.inline-edit-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.mini-btn {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.82rem;
+    border-width: 2px;
+}
