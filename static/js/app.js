@@ -66,6 +66,28 @@ function formatWeight(raw) {
     return `${kg} kg`;
 }
 
+function formatGameDateTime(isoStr) {
+    if (!isoStr) return "";
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return isoStr;
+    const tz = appSettings.timezone && appSettings.timezone !== "auto"
+        ? appSettings.timezone
+        : undefined;
+    try {
+        return new Intl.DateTimeFormat("en-US", {
+            timeZone: tz,
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            timeZoneName: "short"
+        }).format(d);
+    } catch {
+        return d.toLocaleString();
+    }
+}
+
 function formatWeather(raw) {
     if (!raw || raw === "N/A" || appSettings.units !== "metric") return raw || "N/A";
     return String(raw)
@@ -149,12 +171,26 @@ function openSettingsModal() {
                 </div>
 
                 <div class="settings-section">
-                    <strong>Measurement Units</strong>
+                    <strong>Units & Time Zone</strong>
                     <div class="settings-row">
                         <span>Height, Weight & NFL Weather</span>
                         <select id="set-units" class="ledger-select">
                             <option value="imperial">US Imperial (ft/in, lbs, °F, mph)</option>
                             <option value="metric">Metric (cm, kg, °C, km/h)</option>
+                        </select>
+                    </div>
+                    <div class="settings-row">
+                        <span>Game Time Zone</span>
+                        <select id="set-timezone" class="ledger-select">
+                            <option value="America/Chicago">Central (CT - Chicago/Duluth)</option>
+                            <option value="America/New_York">Eastern (ET - New York)</option>
+                            <option value="America/Denver">Mountain (MT - Denver)</option>
+                            <option value="America/Phoenix">Arizona (MST - No DST)</option>
+                            <option value="America/Los_Angeles">Pacific (PT - Los Angeles)</option>
+                            <option value="America/Anchorage">Alaska (AKT)</option>
+                            <option value="Pacific/Honolulu">Hawaii (HST)</option>
+                            <option value="UTC">UTC</option>
+                            <option value="auto">Device Local Time</option>
                         </select>
                     </div>
                 </div>
@@ -171,6 +207,14 @@ function openSettingsModal() {
                             <option value="combined">Single Combined List (max 100)</option>
                             <option value="per_league">Separate Per-League Lists (max 25 each)</option>
                         </select>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Data Sync (NBA, NFL, WNBA)</strong>
+                    <div class="settings-row">
+                        <span id="last-sync-label" style="font-size:0.85rem; opacity:0.85;">Last sync: checking...</span>
+                        <button type="button" id="run-sync-btn" class="neutral-btn mini-btn">Sync Now</button>
                     </div>
                 </div>
 
@@ -207,6 +251,29 @@ function openSettingsModal() {
             });
         });
 
+        document.getElementById("run-sync-btn").addEventListener("click", async () => {
+            const btn = document.getElementById("run-sync-btn");
+            const lbl = document.getElementById("last-sync-label");
+            btn.disabled = true;
+            btn.textContent = "Syncing...";
+            lbl.textContent = "Pulling NBA, NFL & WNBA feeds...";
+            try {
+                const res = await fetch("/api/sync", { method: "POST" });
+                const data = await res.json();
+                if (data.last_sync_at) {
+                    appSettings.last_sync_at = data.last_sync_at;
+                    lbl.textContent = `Last sync: ${formatGameDateTime(data.last_sync_at)}`;
+                } else {
+                    lbl.textContent = "Sync completed.";
+                }
+            } catch {
+                lbl.textContent = "Sync failed — check data/sync.log";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sync Now";
+            }
+        });
+
         document.getElementById("close-settings-btn").addEventListener("click", () => {
             applyThemeFromSettings(appSettings);
             backdrop.classList.add("hidden");
@@ -219,6 +286,7 @@ function openSettingsModal() {
                 box_bg: document.getElementById("set-box-bg").value,
                 text_color: document.getElementById("set-text-color").value,
                 units: document.getElementById("set-units").value,
+                timezone: document.getElementById("set-timezone").value,
                 favorites_enabled: document.getElementById("set-fav-enabled").checked ? "1" : "0",
                 favorites_mode: document.getElementById("set-fav-mode").value
             };
@@ -251,6 +319,8 @@ function openSettingsModal() {
     document.getElementById("set-box-bg").value = appSettings.box_bg || "#2b303b";
     document.getElementById("set-text-color").value = appSettings.text_color || "#f4f6f8";
     document.getElementById("set-units").value = appSettings.units || "imperial";
+    document.getElementById("set-timezone").value = appSettings.timezone || "America/Chicago";
+    document.getElementById("last-sync-label").textContent = appSettings.last_sync_at ? `Last sync: ${formatGameDateTime(appSettings.last_sync_at)}` : "Last sync: Never (runs daily at 6:00 AM)";
     document.getElementById("set-fav-enabled").checked = appSettings.favorites_enabled === "1";
     document.getElementById("set-fav-mode").value = appSettings.favorites_mode || "combined";
     document.getElementById("set-box-bg").dispatchEvent(new Event("input"));
@@ -330,6 +400,36 @@ async function renderFavoritesHub(hub) {
 }
 
 
+async function openQrModal() {
+    let backdrop = document.getElementById("qr-backdrop");
+    if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "qr-backdrop";
+        backdrop.className = "modal-backdrop hidden";
+        backdrop.innerHTML = `
+            <div class="settings-modal" role="dialog" aria-modal="true" aria-label="Phone QR Code" style="max-width:380px; text-align:center;">
+                <div class="settings-row">
+                    <h2 style="font-size:1.25rem;">Couch Phone View</h2>
+                    <button type="button" id="close-qr-btn" class="neutral-btn mini-btn">Close</button>
+                </div>
+                <p style="font-size:0.88rem; opacity:0.88;">Scan with any phone camera on your home Wi-Fi to open League Ledger:</p>
+                <div id="qr-svg-box" style="background:#ffffff; padding:1rem; border-radius:10px; border:2px solid #0d0f12; display:inline-block; margin:0 auto;"></div>
+                <div id="qr-url-label" style="font-weight:800; font-size:0.95rem; word-break:break-all;"></div>
+            </div>
+        `;
+        document.body.appendChild(backdrop);
+        document.getElementById("close-qr-btn").addEventListener("click", () => backdrop.classList.add("hidden"));
+        backdrop.addEventListener("click", (e) => { if (e.target === backdrop) backdrop.classList.add("hidden"); });
+    }
+    const res = await fetch("/api/lan-qr");
+    if (res.ok) {
+        const data = await res.json();
+        document.getElementById("qr-svg-box").innerHTML = data.svg;
+        document.getElementById("qr-url-label").textContent = data.url;
+    }
+    backdrop.classList.remove("hidden");
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
     await syncSettingsAndFavorites();
 
@@ -365,6 +465,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     document.getElementById("settings-btn")?.addEventListener("click", openSettingsModal);
+    document.getElementById("qr-btn")?.addEventListener("click", openQrModal);
 });
 
 function renderPlayoffBadge(badgeText) {
@@ -477,8 +578,9 @@ function renderScores(hub, league, games) {
             <div class="data-box ${league === "nfl" ? "player-card matchup-card" : ""}" data-matchup-idx="${idx}">
                 <div class="data-box-header">
                     <span><strong>${detail || state.toUpperCase()}</strong></span>
-                    <span>${lineInfo || g.broadcast || g.venue || ""}</span>
+                    <span>${formatGameDateTime(g.game_date) || ""}</span>
                 </div>
+                ${(lineInfo || g.broadcast || g.venue) ? `<div style="font-size:0.78rem; opacity:0.78;">${[lineInfo, g.broadcast, g.venue].filter(Boolean).join(" &bull; ")}</div>` : ""}
                 <div class="team-row">
                     <div class="team-ident">${awayLogo}<span>${g.away_team}</span>${awayP}</div>
                     <span class="score-num">${awayScore}</span>

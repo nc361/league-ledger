@@ -354,6 +354,49 @@ async def toggle_favorite(item: FavoriteToggle):
     conn.close()
     return {"status": "added", "entity_id": item.entity_id}
 
+
+import subprocess
+
+@app.post("/api/sync")
+async def trigger_batch_sync():
+    script_path = Path(__file__).resolve().parent / "scripts" / "sync_all.sh"
+    if not script_path.exists():
+        raise HTTPException(status_code=404, detail="scripts/sync_all.sh not found")
+    proc = subprocess.run(["bash", str(script_path)], capture_output=True, text=True, timeout=180)
+    conn = get_db()
+    row = conn.execute("SELECT value FROM app_settings WHERE key = 'last_sync_at'").fetchone()
+    conn.close()
+    return {
+        "status": "ok" if proc.returncode == 0 else "error",
+        "last_sync_at": row["value"] if row else None
+    }
+
+
+import io
+import socket
+import qrcode
+import qrcode.image.svg
+
+def get_lan_ip() -> str:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+
+@app.get("/api/lan-qr")
+async def get_lan_qr():
+    ip = get_lan_ip()
+    url = f"http://{ip}:4180"
+    qr = qrcode.QRCode(border=2, box_size=8)
+    qr.add_data(url)
+    qr.make(fit=True)
+    img = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
+    buf = io.BytesIO()
+    img.save(buf)
+    return {"url": url, "ip": ip, "svg": buf.getvalue().decode("utf-8")}
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="127.0.0.1", port=4180, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=4180, reload=True)
