@@ -358,3 +358,71 @@ body {
     font-size: 0.82rem;
     border-width: 2px;
 }
+
+/* Playoff Odds Corner Badges (0 P / Red P / Yellow P / Green P) */
+.playoff-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.12rem 0.42rem;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    border: 1.5px solid #0d0f12;
+}
+
+.playoff-zero { background-color: #374151; color: #d1d5db; }
+.playoff-red { background-color: #dc2626; color: #ffffff; }
+.playoff-yellow { background-color: #eab308; color: #111111; }
+.playoff-green { background-color: #16a34a; color: #ffffff; }
+
+/* NFL Positional Link Chips & Weather Tags */
+.rel-box {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 7px;
+    padding: 0.5rem 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.rel-chip {
+    background-color: var(--box-bg);
+    color: var(--text-color);
+    border: 1.5px solid #0d0f12;
+    border-radius: 6px;
+    padding: 0.18rem 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rel-chip:hover {
+    filter: brightness(1.18);
+}
+
+.weather-pill {
+    display: inline-block;
+    background-color: #0369a1;
+    color: #e0f2fe;
+    border: 1.5px solid #0d0f12;
+    border-radius: 6px;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.weather-pill.indoor {
+    background-color: #4b5563;
+    color: #e5e7eb;
+    cursor: default;
+}

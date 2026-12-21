@@ -21,26 +21,21 @@ VALID_SPORTS = {
     "favorites": "Favorites"
 }
 
-
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
-
 class NotePayload(BaseModel):
     note_text: str
-
 
 class OverridePayload(BaseModel):
     field_name: str
     field_value: str
 
-
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
-
 
 @app.get("/sport/{league}", response_class=HTMLResponse)
 async def sport_hub(request: Request, league: str):
@@ -53,15 +48,16 @@ async def sport_hub(request: Request, league: str):
         context={"league_key": key, "league_name": VALID_SPORTS[key]}
     )
 
-
 @app.get("/api/{league}/scores")
 async def api_scores(league: str):
     key = league.lower()
     conn = get_db()
-    teams = {
-        r["team_code"]: dict(r)
-        for r in conn.execute("SELECT * FROM teams WHERE sport = ?", (key,)).fetchall()
-    }
+    teams = {}
+    for r in conn.execute("SELECT * FROM teams WHERE sport = ?", (key,)).fetchall():
+        d = dict(r)
+        d["stats"] = json.loads(d["stats_json"]) if d.get("stats_json") else {}
+        teams[d["team_code"]] = d
+
     games = [
         dict(r)
         for r in conn.execute(
@@ -72,27 +68,27 @@ async def api_scores(league: str):
     for g in games:
         g["home_info"] = teams.get(g["home_team"], {})
         g["away_info"] = teams.get(g["away_team"], {})
+        g["meta"] = json.loads(g["box_score_json"]) if g.get("box_score_json") else {}
     return {"games": games}
-
 
 @app.get("/api/{league}/standings")
 async def api_standings(league: str):
     key = league.lower()
     conn = get_db()
-    rows = [
-        dict(r)
-        for r in conn.execute(
-            """
-            SELECT * FROM teams
-            WHERE sport = ?
-            ORDER BY conference ASC, playoff_seed ASC, win_pct DESC
-            """,
-            (key,)
-        ).fetchall()
-    ]
+    rows = []
+    for r in conn.execute(
+        """
+        SELECT * FROM teams
+        WHERE sport = ?
+        ORDER BY conference ASC, playoff_seed ASC, win_pct DESC
+        """,
+        (key,)
+    ).fetchall():
+        d = dict(r)
+        d["stats"] = json.loads(d["stats_json"]) if d.get("stats_json") else {}
+        rows.append(d)
     conn.close()
     return {"teams": rows}
-
 
 @app.get("/api/{league}/teams")
 async def api_teams(league: str):
@@ -116,9 +112,9 @@ async def api_teams(league: str):
     )
     conn.close()
     for t in teams:
+        t["stats"] = json.loads(t["stats_json"]) if t.get("stats_json") else {}
         t["injured_count"] = inj_counts.get(t["team_code"], 0)
     return {"teams": teams}
-
 
 @app.get("/api/{league}/players")
 async def api_players(league: str):
@@ -154,15 +150,11 @@ async def api_players(league: str):
 
     return {"players": players}
 
-
 @app.post("/api/{league}/players/{player_id}/note")
 async def save_player_note(league: str, player_id: str, payload: NotePayload):
     key = league.lower()
     words = payload.note_text.strip().split()
-    if len(words) > 120:
-        trimmed = " ".join(words[:120])
-    else:
-        trimmed = payload.note_text.strip()
+    trimmed = " ".join(words[:120]) if len(words) > 120 else payload.note_text.strip()
 
     conn = get_db()
     conn.execute(
@@ -178,7 +170,6 @@ async def save_player_note(league: str, player_id: str, payload: NotePayload):
     conn.commit()
     conn.close()
     return {"ok": True, "note_text": trimmed, "word_count": len(trimmed.split()) if trimmed else 0}
-
 
 @app.post("/api/{league}/players/{player_id}/override")
 async def save_player_override(league: str, player_id: str, payload: OverridePayload):
@@ -203,7 +194,6 @@ async def save_player_override(league: str, player_id: str, payload: OverridePay
     conn.commit()
     conn.close()
     return {"ok": True}
-
 
 if __name__ == "__main__":
     import uvicorn
