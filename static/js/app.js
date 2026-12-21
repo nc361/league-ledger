@@ -61,7 +61,7 @@ async function loadTab(league, section, presetTeam = "") {
 
 function renderScores(hub, games) {
     if (!games.length) {
-        hub.innerHTML = `<div class="data-box"><p>No games found in database yet. Run the daily fetch script.</p></div>`;
+        hub.innerHTML = `<div class="data-box"><p>No games scheduled in the current 3-day window.</p></div>`;
         return;
     }
 
@@ -175,6 +175,12 @@ function renderPlayersShell(hub, league, presetTeam = "") {
         (t) => `<option value="${t.team_code}" ${t.team_code === presetTeam ? "selected" : ""}>${t.team_code} - ${t.name}</option>`
     ).join("");
 
+    const wnbaFilter = league === "wnba"
+        ? `<label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-weight:600;">
+               <input id="rookies-only-toggle" type="checkbox"> Rookies Only
+           </label>`
+        : "";
+
     hub.innerHTML = `
         <div class="filter-bar">
             <input id="player-search" class="ledger-input" type="search" placeholder="Search player name or position...">
@@ -188,6 +194,7 @@ function renderPlayersShell(hub, league, presetTeam = "") {
             <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-weight:600;">
                 <input id="injured-only-toggle" type="checkbox"> Injured (!)
             </label>
+            ${wnbaFilter}
         </div>
         <div id="players-grid" class="box-grid"></div>
     `;
@@ -197,11 +204,13 @@ function renderPlayersShell(hub, league, presetTeam = "") {
         const team = document.getElementById("team-filter").value;
         const notesOnly = document.getElementById("notes-only-toggle").checked;
         const injOnly = document.getElementById("injured-only-toggle").checked;
+        const rookiesOnly = document.getElementById("rookies-only-toggle")?.checked || false;
 
         const filtered = cachedPlayers.filter((p) => {
             if (team && p.team_code !== team) return false;
             if (notesOnly && !p.has_note) return false;
             if (injOnly && !p.injury_status) return false;
+            if (rookiesOnly && (p.bio?.experience ?? 0) !== 0) return false;
             if (q && !p.full_name.toLowerCase().includes(q) && !(p.position || "").toLowerCase().includes(q)) return false;
             return true;
         });
@@ -213,6 +222,7 @@ function renderPlayersShell(hub, league, presetTeam = "") {
     document.getElementById("team-filter").addEventListener("change", applyFilters);
     document.getElementById("notes-only-toggle").addEventListener("change", applyFilters);
     document.getElementById("injured-only-toggle").addEventListener("change", applyFilters);
+    document.getElementById("rookies-only-toggle")?.addEventListener("change", applyFilters);
 
     applyFilters();
 }
@@ -227,15 +237,53 @@ function renderPlayerCards(container, league, players) {
         const pos = p.overrides?.position || p.position || "-";
         const customRole = p.overrides?.role_tag || "";
         const injured = Boolean(p.injury_status);
+        const expYears = p.bio?.experience ?? 0;
+        const isRookie = expYears === 0;
+
+        const lastCollegeGame = p.overrides?.last_college_game || p.bio?.last_college_game || "";
+        const offseasonLeague = p.overrides?.offseason_league || p.bio?.offseason_league || "";
+
         const teammatesInjured = cachedPlayers.filter(
             (tm) => tm.team_code === p.team_code && tm.injury_status && tm.player_ext_id !== p.player_ext_id
         );
+
+        let wnbaHeaderBadge = "";
+        let wnbaWorkloadBlock = "";
+
+        if (league === "wnba") {
+            if (isRookie) {
+                wnbaHeaderBadge = `<span class="pos-pill" style="background:#065f46; color:#ecfdf5;">ROOKIE</span>`;
+                wnbaWorkloadBlock = `
+                    <div style="background:rgba(6,95,70,0.22); padding:0.5rem; border-radius:6px; border:1px solid rgba(255,255,255,0.12);">
+                        <div><strong>Rookie (${p.bio?.college || "College"}):</strong> Last College Game: <strong>${lastCollegeGame || "Not set"}</strong></div>
+                        <div class="inline-edit-row" style="margin-top:0.4rem;">
+                            <input class="ledger-input override-input" data-pid="${p.player_ext_id}" data-field="last_college_game" placeholder="Last college game (e.g. Apr 6, 2026)" value="${lastCollegeGame}">
+                            <button class="neutral-btn mini-btn save-override-btn" data-pid="${p.player_ext_id}" data-field="last_college_game" type="button">Save Date</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                if (offseasonLeague) {
+                    wnbaHeaderBadge = `<span class="pos-pill" style="background:#92400e; color:#fef3c7;">${offseasonLeague}</span>`;
+                }
+                wnbaWorkloadBlock = `
+                    <div style="background:rgba(146,64,14,0.2); padding:0.5rem; border-radius:6px; border:1px solid rgba(255,255,255,0.12);">
+                        <div><strong>Off-Season / Unrivaled Workload:</strong> <strong>${offseasonLeague || "None logged"}</strong></div>
+                        <div class="inline-edit-row" style="margin-top:0.4rem;">
+                            <input class="ledger-input override-input" data-pid="${p.player_ext_id}" data-field="offseason_league" placeholder="e.g. Unrivaled, Turkey, EuroLeague" value="${offseasonLeague}">
+                            <button class="neutral-btn mini-btn save-override-btn" data-pid="${p.player_ext_id}" data-field="offseason_league" type="button">Save Workload</button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
 
         return `
             <div class="data-box player-card" data-pid="${p.player_ext_id}">
                 <div class="data-box-header">
                     <span><strong>${p.team_code}</strong> #${p.jersey_number || "-"}</span>
                     <div class="badge-row">
+                        ${wnbaHeaderBadge}
                         ${p.has_note ? `<span class="note-pill">NOTE</span>` : ""}
                         ${injured ? `<span class="injury-badge" title="${p.injury_status}: ${p.injury_detail}">!</span>` : ""}
                         <span class="pos-pill">${pos}</span>
@@ -247,8 +295,9 @@ function renderPlayerCards(container, league, players) {
                 </div>
                 <div class="player-detail-box hidden" id="detail-${p.player_ext_id}">
                     <div>
-                        <strong>Bio:</strong> ${p.bio?.display_height || "-"} &bull; ${p.bio?.display_weight || "-"} &bull; Age ${p.bio?.age || "-"} &bull; Exp ${p.bio?.experience ?? 0} yr
+                        <strong>Bio:</strong> ${p.bio?.display_height || "-"} &bull; ${p.bio?.display_weight || "-"} &bull; Age ${p.bio?.age || "-"} &bull; ${isRookie ? "Rookie" : `Exp ${expYears} yr`}
                     </div>
+                    ${wnbaWorkloadBlock}
                     ${injured ? `<div style="color:#fca5a5;"><strong>Injury (${p.injury_status}):</strong> ${p.injury_detail}</div>` : ""}
                     <div>
                         <strong>Team Health (${p.team_code} Out/Quest):</strong>
@@ -256,7 +305,7 @@ function renderPlayerCards(container, league, players) {
                     </div>
                     <div class="inline-edit-row">
                         <input class="ledger-input override-input" data-pid="${p.player_ext_id}" data-field="role_tag" placeholder="Custom role/tag (e.g. 6th Man, Starter)" value="${customRole}">
-                        <button class="neutral-btn mini-btn save-override-btn" data-pid="${p.player_ext_id}" type="button">Save Tag</button>
+                        <button class="neutral-btn mini-btn save-override-btn" data-pid="${p.player_ext_id}" data-field="role_tag" type="button">Save Tag</button>
                     </div>
                     <div>
                         <label style="font-size:0.8rem; font-weight:700;">Scouting Note (120 words max):</label>
@@ -283,14 +332,21 @@ function renderPlayerCards(container, league, players) {
         btn.addEventListener("click", async (e) => {
             e.stopPropagation();
             const pid = btn.dataset.pid;
-            const input = container.querySelector(`.override-input[data-pid="${pid}"]`);
+            const field = btn.dataset.field || "role_tag";
+            const input = container.querySelector(`.override-input[data-pid="${pid}"][data-field="${field}"]`);
+            const originalLabel = btn.textContent;
             await fetch(`/api/${league}/players/${pid}/override`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ field_name: "role_tag", field_value: input.value })
+                body: JSON.stringify({ field_name: field, field_value: input.value })
             });
+            const target = cachedPlayers.find((x) => x.player_ext_id === pid);
+            if (target) {
+                target.overrides = target.overrides || {};
+                target.overrides[field] = input.value.trim();
+            }
             btn.textContent = "Saved!";
-            setTimeout(() => (btn.textContent = "Save Tag"), 1200);
+            setTimeout(() => (btn.textContent = originalLabel), 1200);
         });
     });
 
