@@ -2,6 +2,10 @@
 
 A self-hosted, local-first multi-sport (**NBA, NFL, and WNBA**) fantasy and pick'em database dashboard built with Python, FastAPI, SQLite, and vanilla HTML/CSS/JavaScript.
 
+## Download (v1.0.0)
+- **[Download League Ledger v1.0.0 (.zip)](https://github.com/nc361/league-ledger/releases/latest/download/league-ledger-v1.0.0.zip)** — Ready-to-run bundle for Windows, macOS, and Linux (extract and double-click `launch.bat` or `launch.command`, or run `./scripts/launch_app.sh`).
+- **[Browse All Releases](https://github.com/nc361/league-ledger/releases)**
+
 ## Features
 - **Multi-League Hub:** Scores, standings, playoff odds badges, team overviews, and searchable player rosters across NBA, NFL, and WNBA.
 - **Year-to-Date (YTD) Stats & Scouting Notes:** Season YTD stat lines on player profiles, custom role tags, and 120-word personal scouting notes.
