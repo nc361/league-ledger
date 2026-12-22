@@ -16,16 +16,6 @@ A self-hosted, local-first multi-sport (**NBA, NFL, and WNBA**) fantasy and pick
 | :---: | :---: |
 | ![Player Profiles](docs/screenshots/players.png) | ![Settings Modal](docs/screenshots/settings.png) |
 
-## Screenshots
-
-| Main Launcher | Teams & Playoff Odds |
-| :---: | :---: |
-| ![Main Launcher](docs/screenshots/launcher.png) | ![Teams View](docs/screenshots/teams.png) |
-
-| Player YTD Stats & Notes | Settings & Ecosystem |
-| :---: | :---: |
-| ![Player Profiles](docs/screenshots/players.png) | ![Settings Modal](docs/screenshots/settings.png) |
-
 ## Features
 - **Multi-League Hub:** Scores, standings, playoff odds badges, team overviews, and searchable player rosters across NBA, NFL, and WNBA.
 - **Year-to-Date (YTD) Stats & Scouting Notes:** Season YTD stat lines on player profiles, custom role tags, and 120-word personal scouting notes.
