@@ -10,7 +10,15 @@
     padding: 0;
 }
 
-html, body {
+html {
+    background-color: var(--outer-bg);
+    min-height: 100%;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+body:not(.hub-body) {
     height: 100dvh;
     width: 100%;
     overflow: hidden;
@@ -136,6 +144,8 @@ body {
 }
 
 .hub-body {
+    height: auto;
+    min-height: 100dvh;
     overflow-y: auto;
     justify-content: flex-start;
     gap: 1.25rem;

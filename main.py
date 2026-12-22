@@ -22,7 +22,7 @@ VALID_SPORTS = {
 }
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -144,6 +144,7 @@ async def api_players(league: str):
     for p in players:
         pid = p["player_ext_id"]
         p["bio"] = json.loads(p["bio_json"]) if p.get("bio_json") else {}
+        p["stats"] = json.loads(p["stats_json"]) if p.get("stats_json") else {}
         p["note_text"] = notes.get(pid, "")
         p["has_note"] = bool(p["note_text"].strip())
         p["overrides"] = overrides_map.get(pid, {})
@@ -209,6 +210,7 @@ DEFAULT_SETTINGS = {
     "timezone": "America/Chicago",
     "favorites_enabled": "1",          # "1" or "0"
     "favorites_mode": "combined",      # "combined" (max 100) or "per_league" (max 25 each)
+    "app_port": "4180",
 }
 
 def init_stage5_tables():
@@ -287,6 +289,7 @@ async def update_settings(payload: SettingsUpdate):
     conn.commit()
     rows = conn.execute("SELECT key, value FROM app_settings").fetchall()
     conn.close()
+    write_ecosystem_beacon()
     return {row["key"]: row["value"] for row in rows}
 
 @app.get("/api/favorites")
@@ -388,7 +391,8 @@ def get_lan_ip() -> str:
 @app.get("/api/lan-qr")
 async def get_lan_qr():
     ip = get_lan_ip()
-    url = f"http://{ip}:4180"
+    _, public_port = get_configured_ports()
+    url = f"http://{ip}:{public_port}"
     qr = qrcode.QRCode(border=2, box_size=8)
     qr.add_data(url)
     qr.make(fit=True)
@@ -397,6 +401,87 @@ async def get_lan_qr():
     img.save(buf)
     return {"url": url, "ip": ip, "svg": buf.getvalue().decode("utf-8")}
 
+
+import os
+from datetime import datetime, timezone
+
+ECOSYSTEM_DIR = Path(os.environ.get("SPORTS_ECOSYSTEM_DIR", Path.home() / ".sports_ecosystem"))
+BEACON_FILE = ECOSYSTEM_DIR / "league-ledger-a.json"
+
+def is_running_in_docker() -> bool:
+    return os.environ.get("IN_DOCKER") == "1" or Path("/.dockerenv").exists()
+
+def clamp_port(val, default=4180) -> int:
+    try:
+        n = int(val)
+        return n if 4000 <= n <= 4999 else default
+    except Exception:
+        return default
+
+def get_configured_ports() -> tuple[int, int]:
+    conn = get_db()
+    row = conn.execute("SELECT value FROM app_settings WHERE key = 'app_port'").fetchone()
+    conn.close()
+    db_port = clamp_port(row["value"] if row else 4180, 4180)
+    internal_port = clamp_port(os.environ.get("PORT", db_port), db_port)
+    public_port = clamp_port(os.environ.get("PUBLIC_PORT", internal_port), internal_port)
+    return internal_port, public_port
+
+def write_ecosystem_beacon():
+    try:
+        ECOSYSTEM_DIR.mkdir(parents=True, exist_ok=True)
+        internal_port, public_port = get_configured_ports()
+        ip = get_lan_ip()
+        payload = {
+            "id": "league-ledger-a",
+            "name": "League Ledger (NBA • NFL • WNBA)",
+            "sports": ["NBA", "NFL", "WNBA"],
+            "port": internal_port,
+            "public_port": public_port,
+            "lan_url": f"http://{ip}:{public_port}",
+            "local_url": f"http://127.0.0.1:{public_port}",
+            "in_docker": is_running_in_docker(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        BEACON_FILE.write_text(json.dumps(payload, indent=2))
+    except Exception as exc:
+        print("Beacon write skipped:", exc)
+
+@app.get("/api/ecosystem")
+async def list_ecosystem_apps():
+    write_ecosystem_beacon()
+    apps = []
+    if ECOSYSTEM_DIR.exists():
+        for f in sorted(ECOSYSTEM_DIR.glob("*.json")):
+            try:
+                data = json.loads(f.read_text())
+                data["is_self"] = (f.name == BEACON_FILE.name)
+                apps.append(data)
+            except Exception:
+                continue
+    _, public_port = get_configured_ports()
+    return {
+        "apps": apps,
+        "in_docker": is_running_in_docker(),
+        "public_port": public_port
+    }
+
+@app.get("/manifest.webmanifest")
+async def pwa_manifest():
+    _, public_port = get_configured_ports()
+    return {
+        "name": "League Ledger",
+        "short_name": "LeagueLedger",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#1e2229",
+        "theme_color": "#1e2229",
+        "description": f"Local NBA, NFL & WNBA Fantasy & Pickem Ledger (Port {public_port})"
+    }
+
+write_ecosystem_beacon()
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=4180, reload=True)
+    port, _ = get_configured_ports()
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=not is_running_in_docker())

@@ -218,9 +218,35 @@ function openSettingsModal() {
                     </div>
                 </div>
 
+                <div class="settings-section">
+                    <strong>Connected Ecosystem Apps</strong>
+                    <div id="ecosystem-apps-list" style="display:flex; flex-direction:column; gap:0.4rem; font-size:0.85rem;">
+                        <span style="opacity:0.75;">Scanning ~/.sports_ecosystem/...</span>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Advanced: Port &amp; Mobile App Quick-Launch</strong>
+                    <div class="settings-row">
+                        <span>Server Port (4000&ndash;4999)</span>
+                        <div style="display:flex; align-items:center; gap:0.4rem;">
+                            <input type="number" id="set-app-port" class="ledger-input" min="4000" max="4999" style="width:105px; min-width:105px;">
+                            <span id="docker-port-badge" class="note-pill hidden">Docker Locked</span>
+                        </div>
+                    </div>
+                    <div class="settings-row">
+                        <span style="font-size:0.82rem; opacity:0.85;">Install standalone PWA or open on phone via LAN QR</span>
+                        <button type="button" id="settings-mobile-qr-btn" class="neutral-btn mini-btn">Download Android App / Phone QR</button>
+                    </div>
+                </div>
+
                 <div class="settings-row" style="justify-content:flex-end;">
                     <span id="settings-msg" style="font-size:0.85rem; opacity:0.85;"></span>
                     <button type="button" id="save-settings-btn" class="neutral-btn mini-btn">Save Settings</button>
+                </div>
+
+                <div style="border-top:1px solid rgba(255,255,255,0.16); padding-top:0.75rem; text-align:center; font-size:0.84rem; opacity:0.88;">
+                    Built by <strong>nc361</strong> &bull; <a href="https://github.com" target="_blank" rel="noopener noreferrer" style="color:inherit; font-weight:700; text-decoration:underline;">View Source on GitHub</a>
                 </div>
             </div>
         `;
@@ -231,11 +257,17 @@ function openSettingsModal() {
             const b = document.getElementById("set-box-bg").value;
             const t = document.getElementById("set-text-color").value;
             applyThemeFromSettings({ ...appSettings, outer_bg: o, box_bg: b, text_color: t });
-            const ratio = contrastRatio(b, t);
+            const boxRatio = contrastRatio(b, t);
+            const outerRatio = contrastRatio(o, t);
+            const minRatio = Math.min(boxRatio, outerRatio);
             const pill = document.getElementById("contrast-status");
-            const pass = ratio >= 4.5;
+            const saveBtn = document.getElementById("save-settings-btn");
+            const msgEl = document.getElementById("settings-msg");
+            const pass = minRatio >= 4.5;
             pill.className = `contrast-pill ${pass ? "contrast-pass" : "contrast-warn"}`;
-            pill.textContent = `${ratio.toFixed(1)}:1 ${pass ? "• WCAG Pass" : "• Low Contrast"}`;
+            pill.textContent = `${minRatio.toFixed(1)}:1 ${pass ? "• Readable" : "• Too Close to BG"}`;
+            if (saveBtn) saveBtn.disabled = !pass;
+            if (msgEl) msgEl.textContent = pass ? "" : "Text color is too close to Outer BG or Box BG to read.";
         };
 
         ["set-outer-bg", "set-box-bg", "set-text-color"].forEach(id => {
@@ -288,7 +320,8 @@ function openSettingsModal() {
                 units: document.getElementById("set-units").value,
                 timezone: document.getElementById("set-timezone").value,
                 favorites_enabled: document.getElementById("set-fav-enabled").checked ? "1" : "0",
-                favorites_mode: document.getElementById("set-fav-mode").value
+                favorites_mode: document.getElementById("set-fav-mode").value,
+                app_port: String(Math.min(4999, Math.max(4000, parseInt(document.getElementById("set-app-port").value || "4180", 10) || 4180)))
             };
             const res = await fetch("/api/settings", {
                 method: "POST",
@@ -323,6 +356,33 @@ function openSettingsModal() {
     document.getElementById("last-sync-label").textContent = appSettings.last_sync_at ? `Last sync: ${formatGameDateTime(appSettings.last_sync_at)}` : "Last sync: Never (runs daily at 6:00 AM)";
     document.getElementById("set-fav-enabled").checked = appSettings.favorites_enabled === "1";
     document.getElementById("set-fav-mode").value = appSettings.favorites_mode || "combined";
+    document.getElementById("set-app-port").value = appSettings.app_port || "4180";
+    document.getElementById("settings-mobile-qr-btn").onclick = () => {
+        backdrop.classList.add("hidden");
+        openQrModal();
+    };
+    fetch("/api/ecosystem").then(r => r.json()).then(eco => {
+        const portInput = document.getElementById("set-app-port");
+        const badge = document.getElementById("docker-port-badge");
+        if (eco.in_docker) {
+            portInput.disabled = true;
+            badge.classList.remove("hidden");
+        } else {
+            portInput.disabled = false;
+            badge.classList.add("hidden");
+        }
+        const listEl = document.getElementById("ecosystem-apps-list");
+        if (!eco.apps || !eco.apps.length) {
+            listEl.innerHTML = `<span style="opacity:0.75;">No other ecosystem suites detected yet.</span>`;
+            return;
+        }
+        listEl.innerHTML = eco.apps.map(a => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0.55rem; background:var(--box-bg); border:1.5px solid #0d0f12; border-radius:6px;">
+                <span><strong>${a.name}</strong> <span style="opacity:0.75;">(:${a.public_port})</span></span>
+                ${a.is_self ? `<span class="note-pill">Current App</span>` : `<a href="${a.local_url}" target="_blank" rel="noopener noreferrer" class="neutral-btn mini-btn" style="text-decoration:none;">Open</a>`}
+            </div>
+        `).join("");
+    }).catch(() => {});
     document.getElementById("set-box-bg").dispatchEvent(new Event("input"));
     backdrop.classList.remove("hidden");
 }
@@ -819,7 +879,7 @@ function buildNflRelationalAndWeatherBlock(p) {
         <div class="rel-box">
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <span><strong>Upcoming Game Weather:</strong></span>
-                <span class="weather-pill ${isIndoor ? "indoor" : "toggle-weather-splits"}" data-pid="${p.player_ext_id}">${weatherLabel}</span>
+                <span class="weather-pill ${isIndoor ? "indoor" : "toggle-weather-splits"}" data-pid="${p.player_ext_id}" title="${isIndoor ? "Indoor stadium" : "Click to toggle outdoor performance notes"}">${isIndoor ? "N/A" : `${weatherLabel} <span class="wtick">&#9656;</span>`}</span>
             </div>
             ${!isIndoor ? `
                 <div class="hidden" id="wsplits-${p.player_ext_id}" style="margin-top:0.35rem;">
@@ -834,6 +894,26 @@ function buildNflRelationalAndWeatherBlock(p) {
     `;
 
     return relHtml + weatherHtml;
+}
+
+function buildYtdStatsBlock(p) {
+    const items = p.stats?.items || [];
+    const label = p.stats?.season_label || "Season YTD";
+    if (!items.length) {
+        return `<div style="background:rgba(255,255,255,0.04); padding:0.45rem 0.6rem; border-radius:6px; border:1px solid rgba(255,255,255,0.1); font-size:0.82rem; opacity:0.8;"><strong>${label}:</strong> 0 GP &mdash; No season stats logged yet</div>`;
+    }
+    const cells = items.map((it) => `
+        <div style="text-align:center; padding:0.25rem 0.4rem; background:rgba(0,0,0,0.18); border-radius:4px; min-width:44px;">
+            <div style="font-size:0.68rem; opacity:0.75; text-transform:uppercase;">${it.label}</div>
+            <div style="font-size:0.88rem; font-weight:700;">${it.value}</div>
+        </div>
+    `).join("");
+    return `
+        <div style="background:rgba(255,255,255,0.04); padding:0.5rem 0.6rem; border-radius:6px; border:1px solid rgba(255,255,255,0.12);">
+            <div style="font-size:0.76rem; font-weight:700; margin-bottom:0.35rem; opacity:0.88;">${label}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.35rem;">${cells}</div>
+        </div>
+    `;
 }
 
 function renderPlayerCards(container, league, players) {
@@ -909,6 +989,7 @@ function renderPlayerCards(container, league, players) {
                     <div>
                         <strong>Bio:</strong> ${formatHeight(p.bio?.display_height)} &bull; ${formatWeight(p.bio?.display_weight)} &bull; Age ${p.bio?.age || "-"} &bull; ${isRookie ? "Rookie" : `Exp ${expYears} yr`}
                     </div>
+                    ${buildYtdStatsBlock(p)}
                     ${wnbaWorkloadBlock}
                     ${nflBlock}
                     ${injured ? `<div style="color:#fca5a5;"><strong>Injury (${p.injury_status}):</strong> ${p.injury_detail}</div>` : ""}
@@ -947,7 +1028,11 @@ function renderPlayerCards(container, league, players) {
         pill.addEventListener("click", (e) => {
             e.stopPropagation();
             const pid = pill.dataset.pid;
-            document.getElementById(`wsplits-${pid}`)?.classList.toggle("hidden");
+            const box = document.getElementById(`wsplits-${pid}`);
+            if (!box) return;
+            const nowHidden = box.classList.toggle("hidden");
+            const tick = pill.querySelector(".wtick");
+            if (tick) tick.innerHTML = nowHidden ? "&#9656;" : "&#9662;";
         });
     });
 

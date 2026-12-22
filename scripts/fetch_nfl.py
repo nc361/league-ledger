@@ -1,3 +1,4 @@
+from ytd_helper import sync_ytd_stats_for_sport
 import json
 import sqlite3
 import time
@@ -275,6 +276,7 @@ def main():
         id_map = sync_teams_and_standings(cur)
         game_count = sync_games(cur)
         player_count = sync_rosters(cur, id_map)
+        sync_ytd_stats_for_sport(cur, "nfl")
 
         summary = f"Synced {len(id_map)} NFL teams, {game_count} games, {player_count} players."
         cur.execute("INSERT INTO sync_log (sport, status, details) VALUES ('nfl', 'success', ?)", (summary,))
