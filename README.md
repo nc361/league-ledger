@@ -6,6 +6,16 @@ A self-hosted, local-first multi-sport (**NBA, NFL, and WNBA**) fantasy and pick
 - **[Download League Ledger v1.0.0 (.zip)](https://github.com/nc361/league-ledger/releases/latest/download/league-ledger-v1.0.0.zip)** — Ready-to-run bundle for Windows, macOS, and Linux (extract and double-click `launch.bat` or `launch.command`, or run `./scripts/launch_app.sh`).
 - **[Browse All Releases](https://github.com/nc361/league-ledger/releases)**
 
+## Screenshots
+
+| Main Launcher | Teams & Playoff Odds |
+| :---: | :---: |
+| ![Main Launcher](docs/screenshots/launcher.png) | ![Teams View](docs/screenshots/teams.png) |
+
+| Player YTD Stats & Notes | Settings & Ecosystem |
+| :---: | :---: |
+| ![Player Profiles](docs/screenshots/players.png) | ![Settings Modal](docs/screenshots/settings.png) |
+
 ## Features
 - **Multi-League Hub:** Scores, standings, playoff odds badges, team overviews, and searchable player rosters across NBA, NFL, and WNBA.
 - **Year-to-Date (YTD) Stats & Scouting Notes:** Season YTD stat lines on player profiles, custom role tags, and 120-word personal scouting notes.

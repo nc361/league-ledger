@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en" style="--outer-bg: #241f31; --box-bg: #813d9c; --text-color: #f8fafc;"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFL - League Ledger</title>
+    <link rel="stylesheet" href="teams_files/style_NIyd.css">
+    <link rel="manifest" href="http://127.0.0.1:4180/manifest.webmanifest">
+</head>
+<body class="hub-body">
+    <header class="top-bar">
+        <div class="hub-title-group">
+            <a href="http://127.0.0.1:4180/" class="neutral-btn back-btn" aria-label="Back to Home">←</a>
+            <h1 class="app-title">NFL</h1>
+        </div>
+        <div class="header-action-stack"><button id="settings-btn" class="neutral-btn settings-btn" type="button" aria-label="Settings" title="Settings">
+            <svg class="gear-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button></div>
+    </header>
+
+    <nav class="sub-nav" aria-label="League Sections">
+        <button class="neutral-btn tab-btn" data-tab="scores" type="button">Scores</button>
+        <button class="neutral-btn tab-btn" data-tab="standings" type="button">Standings</button>
+        <button class="neutral-btn tab-btn active" data-tab="teams" type="button">Teams</button>
+        <button class="neutral-btn tab-btn" data-tab="players" type="button">Players</button>
+    </nav>
+
+    <main id="hub-content" class="hub-panel" data-league="nfl"><div class="box-grid">
+            <div class="data-box player-card" data-team-code="ARI">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #14</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="26 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="ARI" data-display-name="Arizona Cardinals" data-subtitle="NFL Team • 4-10">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/ari_NIyd.png" alt="">
+                        <span>Arizona Cardinals</span>
+                    </div>
+                    <strong>4-10</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 26 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="ATL">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #13</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="14 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="ATL" data-display-name="Atlanta Falcons" data-subtitle="NFL Team • 4-10">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/atl_NIyd.png" alt="">
+                        <span>Atlanta Falcons</span>
+                    </div>
+                    <strong>4-10</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 14 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="BAL">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #12</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="16 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="BAL" data-display-name="Baltimore Ravens" data-subtitle="NFL Team • 4-9-1">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/bal_NIyd.png" alt="">
+                        <span>Baltimore Ravens</span>
+                    </div>
+                    <strong>4-9-1</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 16 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="BUF">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #1</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="8 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="BUF" data-display-name="Buffalo Bills" data-subtitle="NFL Team • 12-2">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/buf_NIyd.png" alt="">
+                        <span>Buffalo Bills</span>
+                    </div>
+                    <strong>12-2</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 8 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="CAR">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #4</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="15 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="CAR" data-display-name="Carolina Panthers" data-subtitle="NFL Team • 8-6">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/car_NIyd.png" alt="">
+                        <span>Carolina Panthers</span>
+                    </div>
+                    <strong>8-6</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 15 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="CHI">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #2</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="24 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="CHI" data-display-name="Chicago Bears" data-subtitle="NFL Team • 11-3">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/chi_NIyd.png" alt="">
+                        <span>Chicago Bears</span>
+                    </div>
+                    <strong>11-3</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 24 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="CIN">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #4</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="8 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="CIN" data-display-name="Cincinnati Bengals" data-subtitle="NFL Team • 9-5">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/cin_NIyd.png" alt="">
+                        <span>Cincinnati Bengals</span>
+                    </div>
+                    <strong>9-5</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 8 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="CLE">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #7</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="16 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="CLE" data-display-name="Cleveland Browns" data-subtitle="NFL Team • 8-6">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/cle_NIyd.png" alt="">
+                        <span>Cleveland Browns</span>
+                    </div>
+                    <strong>8-6</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 16 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="DAL">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #12</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="11 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="DAL" data-display-name="Dallas Cowboys" data-subtitle="NFL Team • 5-9">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/dal_NIyd.png" alt="">
+                        <span>Dallas Cowboys</span>
+                    </div>
+                    <strong>5-9</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 11 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="DEN">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #2</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="11 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="DEN" data-display-name="Denver Broncos" data-subtitle="NFL Team • 11-3">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/den_NIyd.png" alt="">
+                        <span>Denver Broncos</span>
+                    </div>
+                    <strong>11-3</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 11 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="DET">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #5</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="27 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="DET" data-display-name="Detroit Lions" data-subtitle="NFL Team • 11-3">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/det_NIyd.png" alt="">
+                        <span>Detroit Lions</span>
+                    </div>
+                    <strong>11-3</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 27 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="GB">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #9</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-yellow" title="Playoff Odds: YELLOW P">P</span>
+                        <span class="injury-badge" title="15 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="GB" data-display-name="Green Bay Packers" data-subtitle="NFL Team • 8-6">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/gb_NIyd.png" alt="">
+                        <span>Green Bay Packers</span>
+                    </div>
+                    <strong>8-6</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 15 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="HOU">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #9</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-red" title="Playoff Odds: RED P">P</span>
+                        <span class="injury-badge" title="31 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="HOU" data-display-name="Houston Texans" data-subtitle="NFL Team • 5-9">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/hou_NIyd.png" alt="">
+                        <span>Houston Texans</span>
+                    </div>
+                    <strong>5-9</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 31 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="IND">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #13</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="14 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="IND" data-display-name="Indianapolis Colts" data-subtitle="NFL Team • 4-10">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/ind_NIyd.png" alt="">
+                        <span>Indianapolis Colts</span>
+                    </div>
+                    <strong>4-10</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 14 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="JAX">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #3</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="19 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="JAX" data-display-name="Jacksonville Jaguars" data-subtitle="NFL Team • 10-4">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/jax_NIyd.png" alt="">
+                        <span>Jacksonville Jaguars</span>
+                    </div>
+                    <strong>10-4</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 19 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="KC">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #5</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="19 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="KC" data-display-name="Kansas City Chiefs" data-subtitle="NFL Team • 9-4">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/kc_NIyd.png" alt="">
+                        <span>Kansas City Chiefs</span>
+                    </div>
+                    <strong>9-4</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 19 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="LV">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #10</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-red" title="Playoff Odds: RED P">P</span>
+                        <span class="injury-badge" title="12 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="LV" data-display-name="Las Vegas Raiders" data-subtitle="NFL Team • 5-9">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/lv_NIyd.png" alt="">
+                        <span>Las Vegas Raiders</span>
+                    </div>
+                    <strong>5-9</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 12 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="LAC">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #15</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="16 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="LAC" data-display-name="Los Angeles Chargers" data-subtitle="NFL Team • 2-12">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/lac_NIyd.png" alt="">
+                        <span>Los Angeles Chargers</span>
+                    </div>
+                    <strong>2-12</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 16 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="LAR">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #8</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-yellow" title="Playoff Odds: YELLOW P">P</span>
+                        <span class="injury-badge" title="21 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="LAR" data-display-name="Los Angeles Rams" data-subtitle="NFL Team • 8-6">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/lar_NIyd.png" alt="">
+                        <span>Los Angeles Rams</span>
+                    </div>
+                    <strong>8-6</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 21 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="MIA">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #16</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="19 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="MIA" data-display-name="Miami Dolphins" data-subtitle="NFL Team • 1-13">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/mia_NIyd.png" alt="">
+                        <span>Miami Dolphins</span>
+                    </div>
+                    <strong>1-13</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 19 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="MIN">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #6</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="13 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn is-fav" data-sport="nfl" data-entity-type="team" data-entity-id="MIN" data-display-name="Minnesota Vikings" data-subtitle="NFL Team • 10-4">★</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/min_NIyd.png" alt="">
+                        <span>Minnesota Vikings</span>
+                    </div>
+                    <strong>10-4</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 13 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="NE">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #8</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-yellow" title="Playoff Odds: YELLOW P">P</span>
+                        <span class="injury-badge" title="14 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="NE" data-display-name="New England Patriots" data-subtitle="NFL Team • 7-6">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/ne_NIyd.png" alt="">
+                        <span>New England Patriots</span>
+                    </div>
+                    <strong>7-6</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 14 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="NO">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #15</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="14 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="NO" data-display-name="New Orleans Saints" data-subtitle="NFL Team • 4-10">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/no_NIyd.png" alt="">
+                        <span>New Orleans Saints</span>
+                    </div>
+                    <strong>4-10</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 14 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="NYG">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #3</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="21 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="NYG" data-display-name="New York Giants" data-subtitle="NFL Team • 8-5-1">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/nyg_NIyd.png" alt="">
+                        <span>New York Giants</span>
+                    </div>
+                    <strong>8-5-1</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 21 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="NYJ">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #11</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-red" title="Playoff Odds: RED P">P</span>
+                        <span class="injury-badge" title="10 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="NYJ" data-display-name="New York Jets" data-subtitle="NFL Team • 5-9">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/nyj_NIyd.png" alt="">
+                        <span>New York Jets</span>
+                    </div>
+                    <strong>5-9</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 10 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="PHI">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #16</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="25 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="PHI" data-display-name="Philadelphia Eagles" data-subtitle="NFL Team • 4-10">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/phi_NIyd.png" alt="">
+                        <span>Philadelphia Eagles</span>
+                    </div>
+                    <strong>4-10</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 25 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="PIT">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #6</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="16 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="PIT" data-display-name="Pittsburgh Steelers" data-subtitle="NFL Team • 8-5-1">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/pit_NIyd.png" alt="">
+                        <span>Pittsburgh Steelers</span>
+                    </div>
+                    <strong>8-5-1</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 16 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="SF">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #1</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="20 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="SF" data-display-name="San Francisco 49ers" data-subtitle="NFL Team • 13-1">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/sf_NIyd.png" alt="">
+                        <span>San Francisco 49ers</span>
+                    </div>
+                    <strong>13-1</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 20 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="SEA">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #7</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-green" title="Playoff Odds: GREEN P">P</span>
+                        <span class="injury-badge" title="19 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="SEA" data-display-name="Seattle Seahawks" data-subtitle="NFL Team • 9-5">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/sea_NIyd.png" alt="">
+                        <span>Seattle Seahawks</span>
+                    </div>
+                    <strong>9-5</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 19 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="TB">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #11</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="7 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="TB" data-display-name="Tampa Bay Buccaneers" data-subtitle="NFL Team • 5-9">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/tb_NIyd.png" alt="">
+                        <span>Tampa Bay Buccaneers</span>
+                    </div>
+                    <strong>5-9</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 7 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="TEN">
+                <div class="data-box-header">
+                    <span>American Football Conference  • Seed #14</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-zero" title="Playoff Odds: 0 P">0 P</span>
+                        <span class="injury-badge" title="12 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="TEN" data-display-name="Tennessee Titans" data-subtitle="NFL Team • 3-11">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/ten_NIyd.png" alt="">
+                        <span>Tennessee Titans</span>
+                    </div>
+                    <strong>3-11</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 12 • Click to view roster
+                </div>
+            </div>
+        
+            <div class="data-box player-card" data-team-code="WSH">
+                <div class="data-box-header">
+                    <span>National Football Conference  • Seed #10</span>
+                    <div class="badge-row">
+                        <span class="playoff-badge playoff-yellow" title="Playoff Odds: YELLOW P">P</span>
+                        <span class="injury-badge" title="15 injured player(s)">!</span>
+                    <button type="button" class="star-btn team-star-btn " data-sport="nfl" data-entity-type="team" data-entity-id="WSH" data-display-name="Washington Commanders" data-subtitle="NFL Team • 6-7-1">☆</button>
+                    </div>
+                </div>
+                <div class="team-row">
+                    <div class="team-ident">
+                        <img class="team-logo-sm" src="teams_files/wsh_NIyd.png" alt="">
+                        <span>Washington Commanders</span>
+                    </div>
+                    <strong>6-7-1</strong>
+                </div>
+                <div style="font-size:0.82rem; opacity:0.8;">
+                    Injured: 15 • Click to view roster
+                </div>
+            </div>
+        </div></main>
+
+    <script src="teams_files/app_NIyd.js"></script>
+
+</body></html>

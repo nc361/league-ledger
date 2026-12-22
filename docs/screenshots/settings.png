@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" style="--outer-bg: #241f31; --box-bg: #813d9c; --text-color: #f8fafc;"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>League Ledger</title>
+    <link rel="stylesheet" href="settings_files/style_8pih.css">
+    <link rel="manifest" href="http://127.0.0.1:4180/manifest.webmanifest">
+</head>
+<body>
+    <header class="top-bar">
+        <h1 class="app-title">League Ledger</h1>
+        <div class="header-action-stack"><button id="settings-btn" class="neutral-btn settings-btn" type="button" aria-label="Settings" title="Settings">
+            <svg class="gear-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button></div>
+    </header>
+
+    <main class="launcher-center">
+        <nav class="sport-stack" aria-label="Leagues">
+            <button class="neutral-btn sport-btn" data-sport="nba" type="button">NBA</button>
+            <button class="neutral-btn sport-btn" data-sport="nfl" type="button">NFL</button>
+            <button class="neutral-btn sport-btn" data-sport="wnba" type="button">WNBA</button>
+            <button id="favorites-btn" class="neutral-btn sport-btn" data-sport="favorites" type="button">Favorites</button>
+        </nav>
+    </main>
+<script src="settings_files/app_8pih.js"></script>
+
+<div id="settings-backdrop" class="modal-backdrop">
+            <div class="settings-modal" role="dialog" aria-modal="true" aria-label="League Ledger Settings">
+                <div class="settings-row">
+                    <h2 style="font-size:1.35rem;">Settings &amp; Accessibility</h2>
+                    <button type="button" id="close-settings-btn" class="neutral-btn mini-btn">Close</button>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Color Scheme &amp; Live Contrast Check</strong>
+                    <div class="preset-grid">
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#1e2229" data-box="#2b303b" data-text="#f4f6f8">Default Slate</button>
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#090b0e" data-box="#151921" data-text="#f8fafc">Midnight OLED</button>
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#e5e7eb" data-box="#ffffff" data-text="#111827">Crisp Light</button>
+                        <button type="button" class="neutral-btn mini-btn theme-preset" data-outer="#dfd7c8" data-box="#f5f0e6" data-text="#1c1917">Hardwood</button>
+                    </div>
+                    <div class="settings-row">
+                        <label>Outer BG <input type="color" id="set-outer-bg" value="#241f31"></label>
+                        <label>Box BG <input type="color" id="set-box-bg" value="#813d9c"></label>
+                        <label>Text <input type="color" id="set-text-color" value="#f8fafc"></label>
+                        <span id="contrast-status" class="contrast-pill contrast-pass">6.5:1 • Readable</span>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Units &amp; Time Zone</strong>
+                    <div class="settings-row">
+                        <span>Height, Weight &amp; NFL Weather</span>
+                        <select id="set-units" class="ledger-select">
+                            <option value="imperial" selected="selected">US Imperial (ft/in, lbs, °F, mph)</option>
+                            <option value="metric">Metric (cm, kg, °C, km/h)</option>
+                        </select>
+                    </div>
+                    <div class="settings-row">
+                        <span>Game Time Zone</span>
+                        <select id="set-timezone" class="ledger-select">
+                            <option value="America/Chicago" selected="selected">Central (CT - Chicago/Duluth)</option>
+                            <option value="America/New_York">Eastern (ET - New York)</option>
+                            <option value="America/Denver">Mountain (MT - Denver)</option>
+                            <option value="America/Phoenix">Arizona (MST - No DST)</option>
+                            <option value="America/Los_Angeles">Pacific (PT - Los Angeles)</option>
+                            <option value="America/Anchorage">Alaska (AKT)</option>
+                            <option value="Pacific/Honolulu">Hawaii (HST)</option>
+                            <option value="UTC">UTC</option>
+                            <option value="auto">Device Local Time</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Favorites Box Rules</strong>
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                        <input type="checkbox" id="set-fav-enabled" checked="checked">
+                        <span>Show Favorites button on main launcher</span>
+                    </label>
+                    <div class="settings-row">
+                        <span>List Organization</span>
+                        <select id="set-fav-mode" class="ledger-select">
+                            <option value="combined" selected="selected">Single Combined List (max 100)</option>
+                            <option value="per_league">Separate Per-League Lists (max 25 each)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Data Sync (NBA, NFL, WNBA)</strong>
+                    <div class="settings-row">
+                        <span id="last-sync-label" style="font-size:0.85rem; opacity:0.85;">Last sync: Mon, Dec 21, 12:21 AM CST</span>
+                        <button type="button" id="run-sync-btn" class="neutral-btn mini-btn">Sync Now</button>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Connected Ecosystem Apps</strong>
+                    <div id="ecosystem-apps-list" style="display:flex; flex-direction:column; gap:0.4rem; font-size:0.85rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0.55rem; background:var(--box-bg); border:1.5px solid #0d0f12; border-radius:6px;">
+                <span><strong>League Ledger (NBA • NFL • WNBA)</strong> <span style="opacity:0.75;">(:4180)</span></span>
+                <span class="note-pill">Current App</span>
+            </div>
+        </div>
+                </div>
+
+                <div class="settings-section">
+                    <strong>Advanced: Port &amp; Mobile App Quick-Launch</strong>
+                    <div class="settings-row">
+                        <span>Server Port (4000–4999)</span>
+                        <div style="display:flex; align-items:center; gap:0.4rem;">
+                            <input type="number" id="set-app-port" class="ledger-input" min="4000" max="4999" style="width:105px; min-width:105px;" value="4180">
+                            <span id="docker-port-badge" class="note-pill hidden">Docker Locked</span>
+                        </div>
+                    </div>
+                    <div class="settings-row">
+                        <span style="font-size:0.82rem; opacity:0.85;">Install standalone PWA or open on phone via LAN QR</span>
+                        <button type="button" id="settings-mobile-qr-btn" class="neutral-btn mini-btn">Download Android App / Phone QR</button>
+                    </div>
+                </div>
+
+                <div class="settings-row" style="justify-content:flex-end;">
+                    <span id="settings-msg" style="font-size:0.85rem; opacity:0.85;"></span>
+                    <button type="button" id="save-settings-btn" class="neutral-btn mini-btn">Save Settings</button>
+                </div>
+
+                <div style="border-top:1px solid rgba(255,255,255,0.16); padding-top:0.75rem; text-align:center; font-size:0.84rem; opacity:0.88;">
+                    Built by <strong>nc361</strong> • <a href="https://github.com/" target="_blank" rel="noopener noreferrer" style="color:inherit; font-weight:700; text-decoration:underline;">View Source on GitHub</a>
+                </div>
+            </div>
+        </div></body></html>
