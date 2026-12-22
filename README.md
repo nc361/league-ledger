@@ -10,9 +10,10 @@ A self-hosted, local-first multi-sport (**NBA, NFL, and WNBA**) fantasy and pick
 - **Dual-Mode Deployment & Ecosystem Discovery:** Single-click desktop launchers (`launch.command` on macOS, `launch.bat` on Windows, `scripts/launch_app.sh` on Linux), optional Docker/Compose support, LAN QR / PWA mobile launch, and `~/.sports_ecosystem/` companion app discovery.
 
 ## Quick Start (Desktop)
+*(First launch automatically sets up the Python virtual environment and local SQLite database.)*
 1. **Linux / macOS:** Run `./scripts/launch_app.sh` (or double-click `launch.command` on macOS).
 2. **Windows:** Double-click `launch.bat`.
-3. **Initial Data Sync:** Run `./scripts/sync_all.sh` (or click **Sync Now** inside **Settings**) to populate teams, schedules, rosters, and YTD stats.
+3. **Populate Sports Data:** Click **Sync Now** inside **Settings** (or run `./scripts/sync_all.sh` on Linux/macOS) to download teams, schedules, rosters, and YTD stats.
 
 ## Quick Start (Docker)
 ```bash
