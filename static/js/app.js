@@ -211,7 +211,10 @@ function openSettingsModal() {
                 </div>
 
                 <div class="settings-section">
-                    <strong>Data Sync (NBA, NFL, WNBA)</strong>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                        <strong>Data Sync (NBA, NFL, WNBA)</strong>
+                        <span id="net-status-badge" class="note-pill hidden"></span>
+                    </div>
                     <div class="settings-row">
                         <span id="last-sync-label" style="font-size:0.85rem; opacity:0.85;">Last sync: checking...</span>
                         <button type="button" id="run-sync-btn" class="neutral-btn mini-btn">Sync Now</button>
@@ -295,8 +298,25 @@ function openSettingsModal() {
                 if (data.last_sync_at) {
                     appSettings.last_sync_at = data.last_sync_at;
                     lbl.textContent = `Last sync: ${formatGameDateTime(data.last_sync_at)}`;
+                } else if (data.status === "busy") {
+                    lbl.textContent = "Background sync in progress...";
+                    for (let i = 0; i < 15; i++) {
+                        await new Promise(r => setTimeout(r, 2000));
+                        const fresh = await fetch("/api/settings").then(r => r.json()).catch(() => ({}));
+                        if (fresh.last_sync_at && fresh.last_sync_at !== appSettings.last_sync_at) {
+                            appSettings.last_sync_at = fresh.last_sync_at;
+                            lbl.textContent = `Last sync: ${formatGameDateTime(fresh.last_sync_at)}`;
+                            break;
+                        }
+                    }
                 } else {
-                    lbl.textContent = "Sync completed.";
+                    const fresh = await fetch("/api/settings").then(r => r.json()).catch(() => ({}));
+                    if (fresh.last_sync_at) {
+                        appSettings.last_sync_at = fresh.last_sync_at;
+                        lbl.textContent = `Last sync: ${formatGameDateTime(fresh.last_sync_at)}`;
+                    } else {
+                        lbl.textContent = "Sync completed.";
+                    }
                 }
             } catch {
                 lbl.textContent = "Sync failed — check data/sync.log";
@@ -376,12 +396,30 @@ function openSettingsModal() {
             listEl.innerHTML = `<span style="opacity:0.75;">No other ecosystem suites detected yet.</span>`;
             return;
         }
-        listEl.innerHTML = eco.apps.map(a => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0.55rem; background:var(--box-bg); border:1.5px solid #0d0f12; border-radius:6px;">
-                <span><strong>${a.name}</strong> <span style="opacity:0.75;">(:${a.public_port})</span></span>
-                ${a.is_self ? `<span class="note-pill">Current App</span>` : `<a href="${a.local_url}" target="_blank" rel="noopener noreferrer" class="neutral-btn mini-btn" style="text-decoration:none;">Open</a>`}
-            </div>
-        `).join("");
+        listEl.innerHTML = eco.apps.map(a => {
+            const isOnline = a.is_self || a.online !== false;
+            const actionHtml = a.is_self
+                ? `<span class="note-pill">Current App</span>`
+                : (isOnline
+                    ? `<a href="${a.local_url}" target="_blank" rel="noopener noreferrer" class="neutral-btn mini-btn" style="text-decoration:none;">Open</a>`
+                    : `<span class="note-pill" style="opacity:0.65;">Offline</span>`);
+            return `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0.55rem; background:var(--box-bg); border:1.5px solid #0d0f12; border-radius:6px; opacity:${isOnline ? '1' : '0.55'};">
+                    <span><strong>${a.name}</strong> <span style="opacity:0.75;">(:${a.public_port})</span></span>
+                    ${actionHtml}
+                </div>
+            `;
+        }).join("");
+    }).catch(() => {});
+    fetch("/api/net-status").then(r => r.json()).then(net => {
+        const netBadge = document.getElementById("net-status-badge");
+        if (!netBadge) return;
+        if (!net.online) {
+            netBadge.textContent = net.captive_portal ? "Wi-Fi Login Required" : "Offline / Waiting for Internet";
+            netBadge.classList.remove("hidden");
+        } else {
+            netBadge.classList.add("hidden");
+        }
     }).catch(() => {});
     document.getElementById("set-box-bg").dispatchEvent(new Event("input"));
     backdrop.classList.remove("hidden");
@@ -728,10 +766,47 @@ function renderStandings(hub, league, teams) {
     hub.innerHTML = `<div class="standings-wrap">${boxes}</div>`;
 }
 
+function buildTeamYtdHtml(league, t) {
+    const s = t.stats || {};
+    const items = [];
+
+    if (league === "nfl") {
+        if (s.pointsFor) items.push(["PF", s.pointsFor]);
+        if (s.pointsAgainst) items.push(["PA", s.pointsAgainst]);
+        const diff = s.pointDifferential || s.differential;
+        if (diff) items.push(["DIFF", diff]);
+        if (s.Home) items.push(["HOME", s.Home]);
+        if (s.Road) items.push(["ROAD", s.Road]);
+        if (s["vs. Div."]) items.push(["DIV", s["vs. Div."]]);
+    } else {
+        if (s.avgPointsFor) items.push(["PPG", s.avgPointsFor]);
+        if (s.avgPointsAgainst) items.push(["OPP", s.avgPointsAgainst]);
+        if (s.differential) items.push(["DIFF", s.differential]);
+        if (s.Home) items.push(["HOME", s.Home]);
+        if (s.Road) items.push(["ROAD", s.Road]);
+        if (s["Last Ten Games"]) items.push(["L10", s["Last Ten Games"]]);
+    }
+
+    const strk = s.streak || t.streak;
+    if (strk) items.push(["STRK", strk]);
+
+    if (!items.length) return "";
+
+    const pills = items.map(([label, val]) => `
+        <div style="display:flex; flex-direction:column; align-items:center; padding:3px 6px; border:1px solid rgba(128,128,128,0.35); border-radius:6px; min-width:44px;">
+            <span style="font-size:0.65rem; opacity:0.75; letter-spacing:0.03em;">${label}</span>
+            <strong style="font-size:0.78rem;">${val}</strong>
+        </div>
+    `).join("");
+
+    return `<div class="team-ytd-strip" style="display:flex; flex-wrap:wrap; gap:5px; margin:8px 0 6px;">${pills}</div>`;
+}
+
 function renderTeams(hub, league, teams) {
     const cards = teams.map((t) => {
         const pBadge = league === "nfl" ? renderPlayoffBadge(t.stats?.playoff_badge) : "";
         const rec = t.ties ? `${t.wins}-${t.losses}-${t.ties}` : `${t.wins}-${t.losses}`;
+        const ytdHtml = buildTeamYtdHtml(league, t);
         return `
             <div class="data-box player-card" data-team-code="${t.team_code}">
                 <div class="data-box-header">
@@ -749,6 +824,7 @@ function renderTeams(hub, league, teams) {
                     </div>
                     <strong>${rec}</strong>
                 </div>
+                ${ytdHtml}
                 <div style="font-size:0.82rem; opacity:0.8;">
                     Injured: ${t.injured_count} &bull; Click to view roster
                 </div>

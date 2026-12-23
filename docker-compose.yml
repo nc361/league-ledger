@@ -8,6 +8,7 @@ services:
       - IN_DOCKER=1
       - PORT=${PORT:-4180}
       - PUBLIC_PORT=${PUBLIC_PORT:-4180}
+      - HOST_IP=${HOST_IP:-}
       - SPORTS_ECOSYSTEM_DIR=/root/.sports_ecosystem
     volumes:
       - ./data:/app/data

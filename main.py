@@ -358,21 +358,91 @@ async def toggle_favorite(item: FavoriteToggle):
     return {"status": "added", "entity_id": item.entity_id}
 
 
+import asyncio
 import subprocess
+import threading
+import time
+from datetime import datetime, timezone
+
+_SYNC_LOCK = threading.Lock()
+
+def _get_last_sync_local_date():
+    try:
+        conn = get_db()
+        row = conn.execute("SELECT value FROM app_settings WHERE key = 'last_sync_at'").fetchone()
+        conn.close()
+        if not row or not row["value"]:
+            return None
+        raw = row["value"].strip().replace("Z", "+00:00")
+        dt = datetime.fromisoformat(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone().date()
+    except Exception:
+        return None
+
+def run_batch_sync_blocking(reason="manual"):
+    script_path = Path(__file__).resolve().parent / "scripts" / "sync_all.sh"
+    if not script_path.exists():
+        return {"status": "error", "last_sync_at": None, "detail": "scripts/sync_all.sh not found"}
+    if not _SYNC_LOCK.acquire(blocking=False):
+        return {"status": "busy", "last_sync_at": None, "detail": "Sync already in progress"}
+    try:
+        print(f"[Sync] Starting {reason} sync at {datetime.now().astimezone().isoformat()}")
+        proc = subprocess.run(["bash", str(script_path)], capture_output=True, text=True, timeout=180)
+        conn = get_db()
+        row = conn.execute("SELECT value FROM app_settings WHERE key = 'last_sync_at'").fetchone()
+        conn.commit()
+        conn.close()
+        return {
+            "status": "ok" if proc.returncode == 0 else "error",
+            "last_sync_at": row["value"] if row else None
+        }
+    finally:
+        _SYNC_LOCK.release()
 
 @app.post("/api/sync")
 async def trigger_batch_sync():
-    script_path = Path(__file__).resolve().parent / "scripts" / "sync_all.sh"
-    if not script_path.exists():
-        raise HTTPException(status_code=404, detail="scripts/sync_all.sh not found")
-    proc = subprocess.run(["bash", str(script_path)], capture_output=True, text=True, timeout=180)
-    conn = get_db()
-    row = conn.execute("SELECT value FROM app_settings WHERE key = 'last_sync_at'").fetchone()
-    conn.close()
-    return {
-        "status": "ok" if proc.returncode == 0 else "error",
-        "last_sync_at": row["value"] if row else None
-    }
+    res = await asyncio.to_thread(run_batch_sync_blocking, "manual")
+    if res.get("detail") == "scripts/sync_all.sh not found":
+        raise HTTPException(status_code=404, detail=res["detail"])
+    return res
+
+async def _smart_auto_sync_watcher():
+    await asyncio.sleep(8)
+    target_hour = int(os.environ.get("AUTO_SYNC_HOUR", 6))
+    last_wall = time.time()
+    last_mono = time.monotonic()
+    first_check = True
+    while True:
+        try:
+            now_local = datetime.now().astimezone()
+            today = now_local.date()
+            last_sync_day = _get_last_sync_local_date()
+            now_wall = time.time()
+            now_mono = time.monotonic()
+            woke_from_sleep = ((now_wall - last_wall) - (now_mono - last_mono)) > 120
+            last_wall, Last_mono = now_wall, now_mono
+            in_docker = is_running_in_docker()
+            should_sync = False
+            reason = ""
+            if last_sync_day != today:
+                if not in_docker and first_check:
+                    should_sync, reason = True, "desktop-startup"
+                elif now_local.hour >= target_hour:
+                    should_sync, reason = True, "laptop-wake" if woke_from_sleep else "daily-6am"
+                elif not in_docker and woke_from_sleep:
+                    should_sync, reason = True, "laptop-wake"
+            first_check = False
+            if should_sync:
+                await asyncio.to_thread(run_batch_sync_blocking, reason)
+        except Exception as exc:
+            print("[Sync] Watcher error:", exc)
+        await asyncio.sleep(60)
+
+@app.on_event("startup")
+async def _start_sync_watcher():
+    asyncio.create_task(_smart_auto_sync_watcher())
 
 
 import io
@@ -381,6 +451,10 @@ import qrcode
 import qrcode.image.svg
 
 def get_lan_ip() -> str:
+    for env_key in ("HOST_IP", "LAN_IP"):
+        override = os.environ.get(env_key, "").strip()
+        if override:
+            return override
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(("8.8.8.8", 80))
@@ -447,15 +521,30 @@ def write_ecosystem_beacon():
     except Exception as exc:
         print("Beacon write skipped:", exc)
 
+def _ping_local_port(port: int, timeout_sec: float = 0.05) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", int(port)), timeout=timeout_sec):
+            return True
+    except Exception:
+        return False
+
 @app.get("/api/ecosystem")
 async def list_ecosystem_apps():
     write_ecosystem_beacon()
     apps = []
+    now_ts = time.time()
     if ECOSYSTEM_DIR.exists():
         for f in sorted(ECOSYSTEM_DIR.glob("*.json")):
             try:
+                is_self = (f.name == BEACON_FILE.name)
                 data = json.loads(f.read_text())
-                data["is_self"] = (f.name == BEACON_FILE.name)
+                data["is_self"] = is_self
+                p = int(data.get("public_port") or data.get("port") or 0)
+                online = True if is_self else (p > 0 and _ping_local_port(p, 0.05))
+                if not online and (now_ts - f.stat().st_mtime) > 86400:
+                    f.unlink(missing_ok=True)
+                    continue
+                data["online"] = online
                 apps.append(data)
             except Exception:
                 continue
@@ -465,6 +554,19 @@ async def list_ecosystem_apps():
         "in_docker": is_running_in_docker(),
         "public_port": public_port
     }
+
+@app.get("/api/net-status")
+async def check_net_status():
+    import urllib.request
+    probe_url = "http://" + "gstatic.com" + "/generate_204"
+    try:
+        req = urllib.request.Request(probe_url, method="HEAD")
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            if resp.status == 204:
+                return {"online": True, "captive_portal": False}
+            return {"online": False, "captive_portal": True}
+    except Exception:
+        return {"online": False, "captive_portal": False}
 
 @app.get("/manifest.webmanifest")
 async def pwa_manifest():
@@ -481,7 +583,27 @@ async def pwa_manifest():
 
 write_ecosystem_beacon()
 
+import atexit
+
+def _clean_shutdown_checkpoint():
+    try:
+        if DB_PATH.exists():
+            conn = sqlite3.connect(DB_PATH, timeout=5.0)
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            conn.close()
+    except Exception:
+        pass
+
+atexit.register(_clean_shutdown_checkpoint)
+
+@app.on_event("shutdown")
+async def _on_fastapi_shutdown():
+    _clean_shutdown_checkpoint()
+
 if __name__ == "__main__":
     import uvicorn
-    port, _ = get_configured_ports()
-    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=not is_running_in_docker())
+    from scripts.port_helper import resolve_launch_state
+    _, port = resolve_launch_state()
+    os.environ["PORT"] = str(port)
+    write_ecosystem_beacon()
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)
