@@ -670,8 +670,8 @@ function renderScores(hub, league, games) {
         const awayScore = g.away_score !== null ? g.away_score : "-";
         const homeScore = g.home_score !== null ? g.home_score : "-";
 
-        const awayP = league === "nfl" ? renderPlayoffBadge(g.away_info?.stats?.playoff_badge) : "";
-        const homeP = league === "nfl" ? renderPlayoffBadge(g.home_info?.stats?.playoff_badge) : "";
+        const awayP = league === "nfl" ? renderPlayoffBadge(g.away_info?.stats?.playoff_badge, g.away_info) : "";
+        const homeP = league === "nfl" ? renderPlayoffBadge(g.home_info?.stats?.playoff_badge, g.home_info) : "";
 
         const lineInfo = g.meta?.spread || g.meta?.over_under
             ? `<span style="font-size:0.8rem; font-weight:700;">${[g.meta.spread, g.meta.over_under].filter(Boolean).join(" | ")}</span>`
@@ -757,7 +757,7 @@ function renderStandings(hub, league, teams) {
 
     const boxes = Object.entries(groups).map(([conf, list]) => {
         const rows = list.map((t, i) => {
-            const pBadge = league === "nfl" ? renderPlayoffBadge(t.stats?.playoff_badge) : "";
+            const pBadge = league === "nfl" ? renderPlayoffBadge(t.stats?.playoff_badge, t) : "";
             const rec = t.ties ? `${t.wins}-${t.losses}-${t.ties}` : `${t.wins}-${t.losses}`;
             return `
                 <tr>
