@@ -568,6 +568,8 @@ async def check_net_status():
     except Exception:
         return {"online": False, "captive_portal": False}
 
+from fastapi.responses import Response
+
 @app.get("/manifest.webmanifest")
 async def pwa_manifest():
     _, public_port = get_configured_ports()
@@ -578,8 +580,17 @@ async def pwa_manifest():
         "display": "standalone",
         "background_color": "#1e2229",
         "theme_color": "#1e2229",
-        "description": f"Local NBA, NFL & WNBA Fantasy & Pickem Ledger (Port {public_port})"
+        "description": f"Local NBA, NFL & WNBA Fantasy & Pickem Ledger (Port {public_port})",
+        "icons": [
+            {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}
+        ]
     }
+
+@app.get("/sw.js")
+async def service_worker():
+    js = "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('fetch', () => {});"
+    return Response(content=js, media_type="application/javascript")
 
 write_ecosystem_beacon()
 
