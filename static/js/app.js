@@ -566,15 +566,41 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("qr-btn")?.addEventListener("click", openQrModal);
 });
 
-function renderPlayoffBadge(badgeText) {
+function estimatePlayoffPct(team, badgeText) {
+    if (!team) return null;
+    if (typeof team.stats?.playoff_pct === "number") return Math.round(team.stats.playoff_pct);
+    if (badgeText === "0 P") return 0;
+    const wins = Number(team.wins || 0);
+    const losses = Number(team.losses || 0);
+    const ties = Number(team.ties || 0);
+    const gp = wins + losses + ties;
+    const winPct = gp > 0 ? (wins + 0.5 * ties) / gp : 0;
+    const seed = Number(team.playoff_seed || 99);
+    let pct;
+    if (seed <= 5) pct = Math.min(98, Math.max(75, Math.round(winPct * 115)));
+    else if (seed <= 7) pct = Math.min(82, Math.max(50, Math.round(winPct * 105)));
+    else if (seed <= 9) pct = Math.min(55, Math.max(20, Math.round(winPct * 75)));
+    else pct = Math.min(25, Math.max(2, Math.round(winPct * 35)));
+    if (badgeText === "GREEN P") return Math.max(70, pct);
+    if (badgeText === "YELLOW P") return Math.min(69, Math.max(30, pct));
+    if (badgeText === "RED P") return Math.min(29, Math.max(1, pct));
+    return pct;
+}
+
+function renderPlayoffBadge(badgeText, team = null) {
     if (!badgeText) return "";
     let cls = "playoff-zero";
     let label = badgeText;
-    if (badgeText === "GREEN P") { cls = "playoff-green"; label = "P"; }
-    else if (badgeText === "YELLOW P") { cls = "playoff-yellow"; label = "P"; }
-    else if (badgeText === "RED P") { cls = "playoff-red"; label = "P"; }
-    else if (badgeText === "0 P") { cls = "playoff-zero"; label = "0 P"; }
-    return `<span class="playoff-badge ${cls}" title="Playoff Odds: ${badgeText}">${label}</span>`;
+    let tierName = badgeText;
+    if (badgeText === "GREEN P") { cls = "playoff-green"; label = "P"; tierName = "Green Tier"; }
+    else if (badgeText === "YELLOW P") { cls = "playoff-yellow"; label = "P"; tierName = "Yellow Tier"; }
+    else if (badgeText === "RED P") { cls = "playoff-red"; label = "P"; tierName = "Red Tier"; }
+    else if (badgeText === "0 P") { cls = "playoff-zero"; label = "0 P"; tierName = "Eliminated"; }
+    const pct = estimatePlayoffPct(team, badgeText);
+    const tip = pct !== null
+        ? (pct === 0 ? "Playoff Odds: 0% (Eliminated)" : `Playoff Odds: ~${pct}% (${tierName})`)
+        : `Playoff Odds: ${badgeText}`;
+    return `<span class="playoff-badge ${cls}" title="${tip}">${label}</span>`;
 }
 
 async function loadTab(league, section, presetTeam = "", presetQuery = "") {
@@ -804,13 +830,16 @@ function buildTeamYtdHtml(league, t) {
 
 function renderTeams(hub, league, teams) {
     const cards = teams.map((t) => {
-        const pBadge = league === "nfl" ? renderPlayoffBadge(t.stats?.playoff_badge) : "";
+        const pBadge = league === "nfl" ? renderPlayoffBadge(t.stats?.playoff_badge, t) : "";
+        const shortConf = (t.conference || "")
+            .replace("American Football Conference", "AFC")
+            .replace("National Football Conference", "NFC");
         const rec = t.ties ? `${t.wins}-${t.losses}-${t.ties}` : `${t.wins}-${t.losses}`;
         const ytdHtml = buildTeamYtdHtml(league, t);
         return `
             <div class="data-box player-card" data-team-code="${t.team_code}">
                 <div class="data-box-header">
-                    <span>${t.conference || ""} ${t.division ? `(${t.division})` : ""} &bull; Seed #${t.playoff_seed || "-"}</span>
+                    <span style="white-space:nowrap;">${shortConf} ${t.division ? `(${t.division})` : ""} &bull; Seed #${t.playoff_seed || "-"}</span>
                     <div class="badge-row">
                         ${pBadge}
                         ${t.injured_count > 0 ? `<span class="injury-badge" title="${t.injured_count} injured player(s)">!</span>` : ""}
