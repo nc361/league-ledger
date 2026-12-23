@@ -1,4 +1,4 @@
-# League Ledger (v1.0)
+# League Ledger (v1.0.1)
 
 A self-hosted, local-first multi-sport (**NBA, NFL, and WNBA**) fantasy and pick'em database dashboard built with Python, FastAPI, SQLite, and vanilla HTML/CSS/JavaScript.
 
