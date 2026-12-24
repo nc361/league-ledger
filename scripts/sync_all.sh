@@ -12,6 +12,19 @@ LOG_FILE="$PROJECT_DIR/data/sync.log"
 mkdir -p "$PROJECT_DIR/data"
 cd "$PROJECT_DIR" || exit 1
 
+LOCK_DIR="$PROJECT_DIR/data/.sync.lock"
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+    OLD_PID=$(cat "$LOCK_DIR/pid" 2>/dev/null || true)
+    if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+        echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] Sync already running (PID $OLD_PID); skipping duplicate run." >> "$LOG_FILE"
+        exit 0
+    fi
+    rm -rf "$LOCK_DIR"
+    mkdir "$LOCK_DIR" 2>/dev/null || exit 0
+fi
+echo $$ > "$LOCK_DIR/pid"
+trap 'rm -rf "$LOCK_DIR"' EXIT
+
 echo "==========================================" >> "$LOG_FILE"
 echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] Starting League Ledger batch sync..." >> "$LOG_FILE"
 
@@ -30,16 +43,19 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git remote get-url ori
     fi
 fi
 
+FAIL_COUNT=0
 for script in fetch_nba.py fetch_nfl.py fetch_wnba.py; do
     echo "[$(date '+%H:%M:%S')] Running $script..." >> "$LOG_FILE"
     if "$PYTHON_BIN" "$PROJECT_DIR/scripts/$script" >> "$LOG_FILE" 2>&1; then
         echo "[$(date '+%H:%M:%S')] OK: $script" >> "$LOG_FILE"
     else
         echo "[$(date '+%H:%M:%S')] ERROR: $script failed (exit $?)" >> "$LOG_FILE"
+        FAIL_COUNT=$((FAIL_COUNT + 1))
     fi
 done
 
-"$PYTHON_BIN" - << 'PYEOF' >> "$LOG_FILE" 2>&1
+if [ "$FAIL_COUNT" -eq 0 ]; then
+    "$PYTHON_BIN" - << 'PYEOF' >> "$LOG_FILE" 2>&1
 import sqlite3
 from datetime import datetime, timezone
 conn = sqlite3.connect("data/league_ledger.db", timeout=15.0)
@@ -52,6 +68,11 @@ conn.execute(
 conn.commit()
 conn.close()
 PYEOF
+else
+    echo "[$(date '+%H:%M:%S')] ABORTED: $FAIL_COUNT fetch script(s) failed; keeping previous last_sync_at." >> "$LOG_FILE"
+    tail -n 500 "$LOG_FILE" > "$LOG_FILE.tmp" && mv "$LOG_FILE.tmp" "$LOG_FILE"
+    exit 1
+fi
 
 tail -n 500 "$LOG_FILE" > "$LOG_FILE.tmp" && mv "$LOG_FILE.tmp" "$LOG_FILE"
 echo "[$(date '+%Y-%m-%d %H:%M:%S %Z')] Batch sync finished." >> "$LOG_FILE"

@@ -468,6 +468,15 @@ async def trigger_batch_sync():
         raise HTTPException(status_code=404, detail=res["detail"])
     return res
 
+def _has_internet() -> bool:
+    import urllib.request
+    try:
+        req = urllib.request.Request("http://gstatic.com", method="HEAD")
+        with urllib.request.urlopen(req, timeout=3.0) as resp:
+            return resp.status == 204
+    except Exception:
+        return False
+
 async def _smart_auto_sync_watcher():
     await asyncio.sleep(8)
     target_hour = int(os.environ.get("AUTO_SYNC_HOUR", 6))
@@ -482,7 +491,7 @@ async def _smart_auto_sync_watcher():
             now_wall = time.time()
             now_mono = time.monotonic()
             woke_from_sleep = ((now_wall - last_wall) - (now_mono - last_mono)) > 120
-            last_wall, Last_mono = now_wall, now_mono
+            last_wall, last_mono = now_wall, now_mono
             in_docker = is_running_in_docker()
             should_sync = False
             reason = ""
@@ -493,9 +502,15 @@ async def _smart_auto_sync_watcher():
                     should_sync, reason = True, "laptop-wake" if woke_from_sleep else "daily-6am"
                 elif not in_docker and woke_from_sleep:
                     should_sync, reason = True, "laptop-wake"
-            first_check = False
             if should_sync:
-                await asyncio.to_thread(run_batch_sync_blocking, reason)
+                online = await asyncio.to_thread(_has_internet)
+                if online:
+                    first_check = False
+                    await asyncio.to_thread(run_batch_sync_blocking, reason)
+                else:
+                    print(f"[Sync] Waiting for internet connection before running {reason} sync...")
+            else:
+                first_check = False
         except Exception as exc:
             print("[Sync] Watcher error:", exc)
         await asyncio.sleep(60)
