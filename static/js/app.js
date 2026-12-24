@@ -1,3 +1,18 @@
+(function () {
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init = {}) {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (url.startsWith("/api/") && window.ECOSYSTEM_TOKEN) {
+            const headers = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
+            if (!headers.has("X-Ecosystem-Token")) {
+                headers.set("X-Ecosystem-Token", window.ECOSYSTEM_TOKEN);
+            }
+            init = Object.assign({}, init, { headers });
+        }
+        return _origFetch(input, init);
+    };
+})();
+
 let cachedPlayers = [];
 let cachedTeams = [];
 let cachedGames = [];
@@ -374,6 +389,12 @@ function openSettingsModal() {
     document.getElementById("set-units").value = appSettings.units || "imperial";
     document.getElementById("set-timezone").value = appSettings.timezone || "America/Chicago";
     document.getElementById("last-sync-label").textContent = appSettings.last_sync_at ? `Last sync: ${formatGameDateTime(appSettings.last_sync_at)}` : "Last sync: Never (runs daily at 6:00 AM)";
+    fetch("/api/settings").then(r => r.json()).then(fresh => {
+        if (fresh && fresh.last_sync_at) {
+            appSettings.last_sync_at = fresh.last_sync_at;
+            document.getElementById("last-sync-label").textContent = `Last sync: ${formatGameDateTime(fresh.last_sync_at)}`;
+        }
+    }).catch(() => {});
     document.getElementById("set-fav-enabled").checked = appSettings.favorites_enabled === "1";
     document.getElementById("set-fav-mode").value = appSettings.favorites_mode || "combined";
     document.getElementById("set-app-port").value = appSettings.app_port || "4180";

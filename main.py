@@ -1,15 +1,67 @@
 import json
+import os
+import secrets
 import sqlite3
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 DB_PATH = Path(__file__).resolve().parent / "data" / "league_ledger.db"
 
+ECOSYSTEM_DIR = Path(os.environ.get("SPORTS_ECOSYSTEM_DIR", Path.home() / ".sports_ecosystem"))
+TOKEN_FILE = ECOSYSTEM_DIR / "ecosystem_token"
+
+def get_or_create_ecosystem_token() -> str:
+    env_tok = os.environ.get("ECOSYSTEM_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    ECOSYSTEM_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(ECOSYSTEM_DIR, 0o700)
+    except Exception:
+        pass
+    if TOKEN_FILE.exists():
+        tok = TOKEN_FILE.read_text().strip()
+        if tok:
+            return tok
+    tok = secrets.token_hex(32)
+    TOKEN_FILE.write_text(tok + "\n")
+    try:
+        os.chmod(TOKEN_FILE, 0o600)
+    except Exception:
+        pass
+    return tok
+
+ECOSYSTEM_TOKEN = get_or_create_ecosystem_token()
+
 app = FastAPI(title="League Ledger")
+
+@app.middleware("http")
+async def ecosystem_token_middleware(request: Request, call_next):
+    path = request.url.path
+    q_token = request.query_params.get("token", "")
+    if q_token and secrets.compare_digest(q_token, ECOSYSTEM_TOKEN):
+        clean_url = str(request.url.remove_query_params("token"))
+        resp = RedirectResponse(url=clean_url, status_code=302)
+        resp.set_cookie(
+            key="ll_eco_token",
+            value=ECOSYSTEM_TOKEN,
+            httponly=True,
+            samesite="lax",
+            max_age=31536000,
+        )
+        return resp
+    if path.startswith("/api/"):
+        hdr_tok = request.headers.get("X-Ecosystem-Token", "")
+        ck_tok = request.cookies.get("ll_eco_token", "")
+        valid_hdr = bool(hdr_tok) and secrets.compare_digest(hdr_tok, ECOSYSTEM_TOKEN)
+        valid_ck = bool(ck_tok) and secrets.compare_digest(ck_tok, ECOSYSTEM_TOKEN)
+        if not (valid_hdr or valid_ck):
+            return JSONResponse(status_code=401, content={"detail": "Invalid or missing X-Ecosystem-Token"})
+    return await call_next(request)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
@@ -35,7 +87,11 @@ class OverridePayload(BaseModel):
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html")
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"ecosystem_token": ECOSYSTEM_TOKEN},
+    )
 
 @app.get("/sport/{league}", response_class=HTMLResponse)
 async def sport_hub(request: Request, league: str):
@@ -45,7 +101,11 @@ async def sport_hub(request: Request, league: str):
     return templates.TemplateResponse(
         request=request,
         name="sport.html",
-        context={"league_key": key, "league_name": VALID_SPORTS[key]}
+        context={
+            "league_key": key,
+            "league_name": VALID_SPORTS[key],
+            "ecosystem_token": ECOSYSTEM_TOKEN,
+        },
     )
 
 @app.get("/api/{league}/scores")
@@ -466,7 +526,7 @@ def get_lan_ip() -> str:
 async def get_lan_qr():
     ip = get_lan_ip()
     _, public_port = get_configured_ports()
-    url = f"http://{ip}:{public_port}"
+    url = f"http://{ip}:{public_port}/?token={ECOSYSTEM_TOKEN}"
     qr = qrcode.QRCode(border=2, box_size=8)
     qr.add_data(url)
     qr.make(fit=True)

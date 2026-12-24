@@ -26,7 +26,8 @@
             <button id="favorites-btn" class="neutral-btn sport-btn hidden" data-sport="favorites" type="button">Favorites</button>
         </nav>
     </main>
-<script src="/static/js/app.js"></script>
+<script>window.ECOSYSTEM_TOKEN = {{ ecosystem_token | tojson }};</script>
+    <script src="/static/js/app.js"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
 </body>
 </html>

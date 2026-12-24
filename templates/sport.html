@@ -32,6 +32,7 @@
         <p class="placeholder-msg">Ready to load {{ league_name }} data.</p>
     </main>
 
+    <script>window.ECOSYSTEM_TOKEN = {{ ecosystem_token | tojson }};</script>
     <script src="/static/js/app.js"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
 </body>
