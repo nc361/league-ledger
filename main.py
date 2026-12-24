@@ -121,7 +121,7 @@ async def api_scores(league: str):
     games = [
         dict(r)
         for r in conn.execute(
-            "SELECT * FROM games WHERE sport = ? ORDER BY game_date ASC", (key,)
+            "SELECT * FROM games WHERE sport = ? ORDER BY game_date DESC", (key,)
         ).fetchall()
     ]
     conn.close()

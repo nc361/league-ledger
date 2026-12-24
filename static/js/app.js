@@ -671,20 +671,48 @@ async function loadTab(league, section, presetTeam = "", presetQuery = "") {
     }
 }
 
+let scoreSortOrder = "newest";
+let showAllScores = false;
+const SCORE_PAGE_CAP = 36;
+
 function renderScores(hub, league, games) {
     if (!games.length) {
         hub.innerHTML = `<div class="data-box"><p>No games scheduled in the current window.</p></div>`;
         return;
     }
 
-    const weekBanner = league === "nfl" && games[0]?.meta?.week
-        ? `<div class="data-box" style="margin-bottom:1rem; flex-direction:row; justify-content:space-between; align-items:center;">
-               <strong>NFL Week ${games[0].meta.week} Pick'em & Matchup Slate</strong>
+    const sortedGames = [...games].sort((a, b) => {
+        const tA = new Date(a.game_date || 0).getTime();
+        const tB = new Date(b.game_date || 0).getTime();
+        return scoreSortOrder === "newest" ? tB - tA : tA - tB;
+    });
+
+    const hasMore = sortedGames.length > SCORE_PAGE_CAP;
+    const visibleGames = (showAllScores || !hasMore)
+        ? sortedGames
+        : sortedGames.slice(0, SCORE_PAGE_CAP);
+
+    const weekBanner = league === "nfl" && visibleGames[0]?.meta?.week
+        ? `<div class="data-box" style="margin-bottom:0.75rem; flex-direction:row; justify-content:space-between; align-items:center;">
+               <strong>NFL Week ${visibleGames[0].meta.week} Pick'em & Matchup Slate</strong>
                <span style="font-size:0.85rem; opacity:0.85;">Click any matchup card to inspect injuries & rosters</span>
            </div>`
         : "";
 
-    const cards = games.map((g, idx) => {
+    const controlsBar = `
+        <div class="data-box" style="margin-bottom:1rem; padding:0.6rem 0.9rem; flex-direction:row; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+            <span style="font-size:0.85rem; opacity:0.85;">
+                Showing <strong>${visibleGames.length}</strong> of <strong>${sortedGames.length}</strong> games
+            </span>
+            <div style="display:flex; gap:0.5rem; align-items:center;">
+                <button id="toggle-score-sort" class="rel-chip" type="button">
+                    Order: ${scoreSortOrder === "newest" ? "Newest First &darr;" : "Oldest First &uarr;"}
+                </button>
+            </div>
+        </div>
+    `;
+
+    const cards = visibleGames.map((g, idx) => {
         const [state, detail] = (g.status || "pre|Scheduled").split("|");
         const awayLogo = g.away_info?.logo_url ? `<img class="team-logo-sm" src="${g.away_info.logo_url}" alt="">` : "";
         const homeLogo = g.home_info?.logo_url ? `<img class="team-logo-sm" src="${g.home_info.logo_url}" alt="">` : "";
@@ -740,7 +768,31 @@ function renderScores(hub, league, games) {
         `;
     }).join("");
 
-    hub.innerHTML = `${weekBanner}<div class="box-grid">${cards}</div>`;
+    const footerToggle = hasMore
+        ? `<div style="margin-top:1rem; display:flex; justify-content:center;">
+               <button id="toggle-score-cap" class="rel-chip" type="button" style="padding:0.5rem 1.1rem; font-weight:700;">
+                   ${showAllScores ? `Show Latest ${SCORE_PAGE_CAP} Games` : `Show All ${sortedGames.length} Games`}
+               </button>
+           </div>`
+        : "";
+
+    hub.innerHTML = `${weekBanner}${controlsBar}<div class="box-grid">${cards}</div>${footerToggle}`;
+
+    const sortBtn = document.getElementById("toggle-score-sort");
+    if (sortBtn) {
+        sortBtn.addEventListener("click", () => {
+            scoreSortOrder = scoreSortOrder === "newest" ? "oldest" : "newest";
+            renderScores(hub, league, games);
+        });
+    }
+
+    const capBtn = document.getElementById("toggle-score-cap");
+    if (capBtn) {
+        capBtn.addEventListener("click", () => {
+            showAllScores = !showAllScores;
+            renderScores(hub, league, games);
+        });
+    }
 
     if (league === "nfl") {
         hub.querySelectorAll(".matchup-card").forEach((card) => {
