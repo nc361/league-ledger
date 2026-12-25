@@ -21,6 +21,7 @@ A self-hosted, local-first multi-sport (**NBA, NFL, and WNBA**) fantasy and pick
 - **Year-to-Date (YTD) Stats & Scouting Notes:** Season YTD stat lines on player profiles, custom role tags, and 120-word personal scouting notes.
 - **NFL Relational & Weather Context:** Quick-jump links between QBs, pass-catchers, and offensive lines, plus interactive outdoor weather condition notes.
 - **Favorites & Custom Themes:** Combined (up to 100) or per-league (up to 25) favorites with live dual-surface WCAG contrast protection.
+- **Local Wi-Fi Security (`X-Ecosystem-Token`):** Auto-generated shared secret stored in `~/.sports_ecosystem/ecosystem_token` protects API endpoints and QR mobile pairing on open or untrusted Wi-Fi networks.
 - **Dual-Mode Deployment & Ecosystem Discovery:** Single-click desktop launchers (`launch.command` on macOS, `launch.bat` on Windows, `scripts/launch_app.sh` on Linux), optional Docker/Compose support, LAN QR / PWA mobile launch, and `~/.sports_ecosystem/` companion app discovery.
 
 ## Quick Start (Desktop)
