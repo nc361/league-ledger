@@ -4,4 +4,8 @@ if [ ! -d "venv" ]; then
     python3 -m venv venv
     ./venv/bin/pip install -r requirements.txt
 fi
+APP_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -d "$HOME/Desktop" ] && [ ! -e "$HOME/Desktop/League Ledger.command" ]; then
+    ln -s "$APP_DIR/launch.command" "$HOME/Desktop/League Ledger.command"
+fi
 ./scripts/launch_app.sh

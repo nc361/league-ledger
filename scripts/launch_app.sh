@@ -4,6 +4,23 @@ cd "$PROJECT_DIR" || exit 1
 [ ! -x "$PROJECT_DIR/venv/bin/python" ] && python3 -m venv "$PROJECT_DIR/venv" && "$PROJECT_DIR/venv/bin/pip" install -r "$PROJECT_DIR/requirements.txt"
 PYTHON_BIN="$PROJECT_DIR/venv/bin/python"
 mkdir -p "$PROJECT_DIR/data"
+if [ "$(uname -s)" = "Linux" ] && [ -d "$HOME/Desktop" ] && [ ! -f "$HOME/Desktop/league-ledger.desktop" ]; then
+    mkdir -p "$HOME/.local/share/applications"
+    cat << EOF > "$HOME/.local/share/applications/league-ledger.desktop"
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=League Ledger
+Comment=Local NBA, NFL & WNBA Fantasy and Pick'em Dashboard
+Exec=$PROJECT_DIR/scripts/launch_app.sh
+Icon=$PROJECT_DIR/static/icon.svg
+Terminal=false
+Categories=Sports;Utility;
+EOF
+    cp "$HOME/.local/share/applications/league-ledger.desktop" "$HOME/Desktop/league-ledger.desktop"
+    chmod +x "$HOME/.local/share/applications/league-ledger.desktop" "$HOME/Desktop/league-ledger.desktop"
+    gio set "$HOME/Desktop/league-ledger.desktop" metadata::trusted true 2>/dev/null || true
+fi
 [ ! -f "$PROJECT_DIR/data/league_ledger.db" ] && "$PYTHON_BIN" "$PROJECT_DIR/scripts/init_db.py"
 
 PROBE=$("$PYTHON_BIN" "$PROJECT_DIR/scripts/port_helper.py" 2>/dev/null || echo "START:4180")
